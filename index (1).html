@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>あたまの整理帳</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#ffffff">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%23ffffff'/%3E%3Crect x='30' y='96' width='120' height='26' fill='%23dcf24a'/%3E%3Cpath d='M40 62h100M40 88h80M40 114h100' stroke='%231b1c1f' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+/* VOICE: 静かで頼れる、ノートの余白。
+   IDEA: 走り書きのメモが、蛍光ペンで線を引かれた清書ノートに変わる。
+   PICTURE: 道具そのもの。手書き風の入力欄 → 清書された結果カード。
+   COLOUR/TYPE: 白い紙と墨、蛍光イエローグリーン1色。入力は Klee One、清書は Zen Kaku Gothic New。
+   LAYOUT: 1カラム、スマホ優先。入力→結果→保存帳。 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#131417);--ink:light-dark(#1b1c1f,#ecebe6);--mute:light-dark(#6a6c72,#a2a39f);--line:light-dark(#e3e3de,#2c2e33);--card:light-dark(#f5f5f1,#1c1e22);--hl:#dcf24a;--hlink:#1b1c1f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:clamp(20px,4vw,48px) max(5vw,16px) 64px}
+h1{font-size:clamp(26px,5vw,34px);line-height:1.1;margin:0 0 6px;font-weight:700;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 22px;font-size:15px}
+.paper{border:1px solid var(--line);border-radius:14px;background:var(--bg);box-shadow:0 1px 0 var(--line),0 10px 30px -18px rgba(0,0,0,.35);overflow:hidden}
+textarea{display:block;width:100%;min-height:190px;border:0;padding:18px 18px 10px;font:17px/2 "Klee One",serif;color:var(--ink);background:repeating-linear-gradient(transparent 0 33px,var(--line) 33px 34px) 0 18px/100% 34px local,var(--bg);resize:vertical;outline:none}
+textarea::placeholder{color:var(--mute)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-top:1px solid var(--line);background:var(--card)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;inset:0}
+.seg span{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);font-size:14px;cursor:pointer;background:var(--bg)}
+.seg input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg input:focus-visible+span{outline:2px solid var(--hl);outline-offset:2px}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:15px}
+.btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.go{margin-left:auto;background:var(--hl);color:var(--hlink);border-color:transparent;font-weight:700;padding:0 22px}
+.go:disabled{opacity:.5;cursor:wait}
+.mic{width:44px;padding:0;display:none}
+.mic.on{background:#e4002b;color:#fff;border-color:transparent}
+.live{font:15px/1.6 "Klee One",serif;color:var(--mute);padding:0 18px 8px;min-height:0}
+.status{margin:18px 2px 0;color:var(--mute);font-size:14px;min-height:22px}
+.status.err{color:#c4002a}
+#result{margin-top:10px}
+.ex{display:inline-block;font-size:12px;color:var(--mute);border:1px dashed var(--line);border-radius:6px;padding:1px 8px;margin-bottom:10px}
+.ttl{font-size:13px;color:var(--mute);margin:0 0 4px}
+.sum{font-size:clamp(21px,4.2vw,27px);line-height:1.55;font-weight:700;margin:0 0 22px;text-wrap:pretty}
+.sum mark{background:linear-gradient(transparent 52%,var(--hl) 52% 92%,transparent 92%);color:inherit;padding:0 2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.card{background:var(--card);border-radius:12px;padding:14px 16px}
+.card h3{font-size:16px;margin:0 0 6px;line-height:1.4}
+.card ul{margin:0;padding-left:1.1em}
+.card li{margin:3px 0}
+h2{font-size:18px;margin:26px 0 8px}
+.acts{list-style:none;padding:0;margin:0}
+.acts label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.acts input{width:20px;height:20px;margin-top:3px;accent-color:var(--ink);flex:none}
+.acts input:checked+span{text-decoration:line-through;color:var(--mute)}
+.qs{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.qs li{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 14px}
+.qs .btn{min-height:38px;font-size:13px;padding:0 12px;flex:none}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+#book{margin-top:40px;border-top:1px solid var(--line);padding-top:6px}
+.empty{color:var(--mute);font-size:14px}
+.ent{display:flex;gap:6px;align-items:stretch;border-bottom:1px solid var(--line)}
+.ent .open{flex:1;text-align:left;background:none;border:0;padding:12px 2px;min-height:44px}
+.ent b{display:block;font-size:15px}
+.ent small{color:var(--mute);font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ent .del{background:none;border:0;color:var(--mute);font-size:13px;padding:0 8px;min-width:44px}
+.ent .del.sure{color:#c4002a;font-weight:700}
+.pass{display:none;gap:8px;margin-top:12px;flex-wrap:wrap}
+.pass.show{display:flex}
+.pass input{flex:1 1 180px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:16px inherit;background:var(--bg);color:var(--ink)}
+.ent-body{padding:4px 0 18px}
+.chat{margin-top:12px}
+.chat .log{display:flex;flex-direction:column;gap:10px;padding:16px 14px;max-height:min(60vh,520px);overflow-y:auto}
+.bub{max-width:85%;padding:10px 14px;border-radius:16px;font-size:16px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.bub.ai{align-self:flex-start;background:var(--card);border-bottom-left-radius:4px}
+.bub.me{align-self:flex-end;background:var(--hl);color:var(--hlink);border-bottom-right-radius:4px}
+.bub.typing{color:var(--mute)}
+.chat .choices{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 12px}
+.chat .choices button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--ink);background:var(--bg);font-size:14px}
+.composer{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:var(--card);align-items:flex-end}
+.composer textarea{flex:1;min-height:44px;max-height:140px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:16px/1.5 inherit;background:var(--bg);color:var(--ink);resize:none;outline:none}
+.composer textarea:focus{border-color:var(--ink)}
+.composer .send{min-height:44px;border-radius:12px;padding:0 16px;background:var(--ink);color:var(--bg);border:0;font-weight:700}
+.chatbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 12px 10px;background:var(--card)}
+.chatbar .btn{min-height:40px;font-size:14px}
+#toForm{margin:6px 0 0}
+
+.tabs{display:flex;gap:6px;margin:0 0 14px;border-bottom:1px solid var(--line)}
+.tabs button{min-height:44px;padding:0 14px;border:0;background:none;font-size:15px;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected=true]{color:var(--ink);font-weight:700;border-bottom-color:var(--hl)}
+.jobform{padding:16px 16px 14px;display:grid;gap:14px}
+.fld label,.fld legend{display:block;font-size:14px;font-weight:700;margin:0 0 6px;padding:0}
+.fld small{font-weight:400;color:var(--mute)}
+.fld input[type=text],.fld textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:16px/1.6 inherit;background:var(--bg);color:var(--ink);resize:vertical}
+.fld textarea{min-height:76px}
+fieldset.fld{border:0;margin:0;padding:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label{position:relative;margin:0;font-weight:400}
+.chips input{position:absolute;opacity:0;inset:0}
+.chips span{display:inline-flex;align-items:center;min-height:38px;padding:0 12px;border-radius:999px;border:1px solid var(--line);font-size:14px;cursor:pointer;background:var(--bg)}
+.chips input:checked+span{background:var(--hl);color:var(--hlink);border-color:transparent;font-weight:700}
+.chips input:focus-visible+span{outline:2px solid var(--ink);outline-offset:2px}
+.jobform .go{margin-left:0;width:100%}
+.hint{font-size:13px;color:var(--mute);margin:0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 8px;margin-bottom:6px}
+.t-must{background:var(--hl);color:var(--hlink)}.t-flex{background:var(--line)}
+.jobs{display:grid;gap:10px}
+.job{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.job>button{display:block;width:100%;text-align:left;background:var(--bg);border:0;padding:12px 14px;min-height:56px}
+.job>button b{display:block;font-size:17px}
+.job>button span{display:block;font-size:14px;color:var(--mute)}
+.job>button[aria-expanded=true]{background:var(--card)}
+.jd{padding:4px 14px 14px;background:var(--card)}
+.jd p{margin:6px 0;font-size:15px}
+.jd .kw{font-size:13px;color:var(--mute)}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.links a,.links button{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-decoration:none;font-size:14px}
+.links a:first-child{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.support{border:2px solid var(--hl);border-radius:14px;padding:14px 16px;margin-top:22px}
+.support h3{margin:0 0 4px;font-size:16px}
+.support p{margin:0 0 8px;font-size:14px}
+.support a{color:var(--ink);font-weight:700}
+
+#quiz{max-width:560px;margin:0 auto;padding:clamp(24px,5vw,56px) max(5vw,16px) 64px}
+.qprog{height:6px;background:var(--card);border-radius:99px;overflow:hidden;margin:0 0 28px}
+.qprog i{display:block;height:100%;background:var(--hl);transition:width .3s}
+.qnum{font-size:13px;color:var(--mute);margin:0 0 6px}
+.qtext{font-size:clamp(21px,5vw,26px);line-height:1.5;font-weight:700;margin:0 0 22px;text-wrap:balance}
+.qopts{display:grid;gap:10px}
+.qopt{min-height:56px;border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:12px 16px;text-align:left;font-size:16px;line-height:1.5}
+.qopt:hover,.qopt:focus-visible{border-color:var(--ink);outline:none}
+.qopt.mid{min-height:44px;color:var(--mute);font-size:14px;text-align:center;border-style:dashed}
+.qnav{display:flex;justify-content:space-between;margin-top:22px}
+.link{white-space:nowrap;flex:none;background:none;border:0;color:var(--mute);font-size:14px;min-height:44px;padding:0 4px;text-decoration:underline;text-underline-offset:4px}
+.type{background:var(--card);border-radius:16px;padding:20px 18px;margin:0 0 18px}
+.type h2{margin:0 0 4px;font-size:clamp(22px,5vw,28px)}
+.type h2 mark{background:linear-gradient(transparent 55%,var(--hl) 55% 92%,transparent 92%);color:inherit}
+.axes{display:grid;gap:12px;margin:16px 0 0}
+.axis{font-size:13px;color:var(--mute)}
+.axis .ends{display:flex;justify-content:space-between}
+.axis .ends b{color:var(--ink);font-weight:700}
+.meter{position:relative;height:8px;border-radius:99px;background:var(--bg);margin-top:4px}
+.meter i{position:absolute;top:-4px;width:16px;height:16px;border-radius:50%;background:var(--ink);transform:translateX(-50%)}
+.adapt{margin:0;padding-left:1.2em}
+.adapt li{margin:4px 0}
+.me{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:14px;color:var(--mute);margin:-12px 0 20px}
+.me b{color:var(--ink);background:linear-gradient(transparent 60%,var(--hl) 60%)}
+
+.views{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;margin:0 0 14px;background:var(--card)}
+.views button{min-height:36px;padding:0 16px;border:0;border-radius:999px;background:none;font-size:14px}
+.views button[aria-pressed=true]{background:var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.18);font-weight:700}
+.tree{font-size:15px;line-height:1.5;padding:4px 0 6px}
+.tree .root{display:inline-block;background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 16px;font-weight:700;font-size:16px}
+.tree ul{list-style:none;margin:0;padding:0 0 0 14px}
+.tree li{position:relative;padding:8px 0 0 22px}
+.tree li::before{content:"";position:absolute;left:0;top:0;bottom:0;border-left:2px solid var(--c,var(--line))}
+.tree li:last-child::before{bottom:auto;height:24px}
+.tree li::after{content:"";position:absolute;left:0;top:24px;width:18px;border-top:2px solid var(--c,var(--line))}
+.tree>ul>li::before,.tree>ul>li::after{border-color:var(--line)}
+.br{display:inline-flex;align-items:center;gap:8px;min-height:36px;border:0;border-radius:10px;padding:4px 12px 4px 10px;background:var(--card);font-weight:700;text-align:left;box-shadow:inset 4px 0 0 var(--c)}
+.br i{font-style:normal;font-weight:400;color:var(--mute);font-size:12px}
+.lf{display:inline-block;padding:3px 0}
+.br[aria-expanded=false]+ul{display:none}
+.qbtn{background:none;border:0;padding:3px 0;text-align:left;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;min-height:32px}
+@media (prefers-reduced-motion:no-preference){#result.in{animation:rise .45s ease-out}@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}
+@media(max-width:600px){.go{flex:1 0 100%;margin-left:0}}
+</style>
+</head>
+<body>
+<section id="quiz" hidden></section>
+<div class="wrap" id="main">
+  <h1>あたまの整理帳</h1>
+  <p class="lead">思いついたまま書き殴ってください。AIが要点・テーマ・次の一歩に清書します。</p>
+  <p class="me" id="me" hidden></p>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-think" aria-selected="true">考えを整理</button>
+    <button role="tab" id="tab-job" aria-selected="false">しごと探し</button>
+  </div>
+  <div id="pane-think">
+
+  <div class="paper">
+    <textarea id="txt" placeholder="例）転職するか迷ってる。今の職場は人はいいけど給料が…"></textarea>
+    <div class="live" id="live"></div>
+    <div class="bar">
+      <button class="btn mic" id="mic" aria-label="音声で入力" title="音声で入力">🎙</button>
+      <div class="seg" role="radiogroup" aria-label="整理のしかた">
+        <label><input type="radio" name="mode" value="sort" checked><span>整理する</span></label>
+        <label><input type="radio" name="mode" value="decide"><span>決めたい</span></label>
+        <label><input type="radio" name="mode" value="dig"><span>深掘り</span></label>
+      </div>
+      <button class="btn" id="talk" type="button">質問に答えながら</button>
+      <button class="btn go" id="go">清書する</button>
+    </div>
+  </div>
+
+    <div class="paper chat" id="thinkchat" hidden></div>
+  </div>
+  <div id="pane-job" hidden>
+    <div class="paper chat" id="jobchat"></div>
+    <button class="link" id="toForm" type="button">フォームでまとめて入力する</button>
+    <form class="paper jobform" id="jobform" hidden>
+      <div class="fld"><label for="j-area">住んでいる地域・通える範囲</label><input type="text" id="j-area" placeholder="例）埼玉県川口市、電車で30分くらいまで"></div>
+      <div class="fld"><label for="j-exp">バイト・仕事の経験 <small>期間や、やっていたこと</small></label><textarea id="j-exp" placeholder="例）コンビニ3年（レジ、発注、新人に教える）、引越しの単発バイト"></textarea></div>
+      <fieldset class="fld"><legend>大事にしたい条件 <small>いくつでも</small></legend>
+        <div class="chips" id="j-conds"></div>
+      </fieldset>
+      <div class="fld"><label for="j-memo">気になっていること <small>なんでも</small></label><textarea id="j-memo" placeholder="例）正社員になりたいけど何が向いてるかわからない。接客は好き。朝は弱い"></textarea></div>
+      <button class="btn go" id="jgo" type="submit">合いそうな仕事を出す</button>
+      <p class="hint">求人そのものではなく、合いそうな職種と探し方を出します。求人は各サイトで確認してください。</p>
+    </form>
+  </div>
+  <div class="pass" id="pass">
+    <input id="pw" type="password" placeholder="合言葉" autocomplete="current-password">
+    <button class="btn" id="pwok">保存して続ける</button>
+  </div>
+  <p class="status" id="status" aria-live="polite"></p>
+  <section id="result"></section>
+
+  <section id="book">
+    <h2>これまでの整理</h2>
+    <div id="list"></div>
+  </section>
+</div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const txt = $('#txt'), go = $('#go'), status = $('#status'), result = $('#result');
+const KEY = 'atama-entries', DRAFT = 'atama-draft', PW = 'atama-pw';
+let busy = false, openId = null;
+
+function load(k, d){ try{ const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } }
+function store(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } }
+let entries = load(KEY, []);
+
+const MODE_LABEL = {sort:'整理', decide:'決めたい', dig:'深掘り'};
+const EXAMPLE = {
+  mode:'decide', date:'',
+  title:'転職するかどうか',
+  summary:'お金と成長は外に、安心と人間関係は今の職場にある。決め手は「3年後どうなっていたいか」。',
+  sections:[
+    {heading:'今の職場に残る', points:['人間関係が良く、相談しやすい','仕事に慣れていて負担が少ない','給料の伸びが小さいのが不満']},
+    {heading:'転職する', points:['年収アップが見込める','新しいスキルが身につく','環境が変わる不安が大きい']},
+    {heading:'気持ちの部分', points:['焦っているのは同期の転職を聞いたから','本当は今の仕事も嫌いではない']}
+  ],
+  actions:['3年後の理想の働き方を3行で書く','転職サイトで市場年収だけ確認する','上司に昇給の見込みを聞いてみる'],
+  questions:['給料がいくら上がれば迷わず動けますか？','今の職場で「これが無くなったら辞める」ものは？']
+};
+
+function h(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
+function say(msg, err){ status.textContent = msg || ''; status.classList.toggle('err', !!err); }
+function arr(x){ return Array.isArray(x) ? x.filter(v => v != null).map(String) : []; }
+
+function answer(q, clear){
+  if(clear) txt.value = '';
+  txt.value = (txt.value.trim() ? txt.value.trim() + '\n\n' : '') + 'Q. ' + q + '\nA. ';
+  saveDraft(); txt.focus(); txt.setSelectionRange(txt.value.length, txt.value.length);
+  txt.scrollIntoView({block:'center', behavior:'smooth'});
+  say('答えを書いたら、もう一度「清書する」で整理し直せます。');
+}
+
+let view = 'card'; const VIEW = 'atama-view';
+try{ view = localStorage.getItem(VIEW) || 'card'; }catch(e){}
+function applyView(root){
+  root.querySelectorAll('.views').forEach(g => { const [a, b] = g.children; a.setAttribute('aria-pressed', view === 'card'); b.setAttribute('aria-pressed', view === 'tree'); });
+  root.querySelectorAll('.grid').forEach(g => g.hidden = view !== 'card');
+  root.querySelectorAll('.tree').forEach(t => t.hidden = view !== 'tree');
+  root.querySelectorAll('.acts,.qs,.h-acts,.h-qs').forEach(x => x.hidden = view === 'tree');
+}
+const COLORS = ['#c6e02a','#5fb8f0','#f2879f','#f0b43c','#9a86f2'];
+function buildTree(r, isExample){
+  const t = h('div','tree'); t.append(h('span','root', r.title || '無題'));
+  const top = h('ul');
+  const branch = (label, items, color, leaf) => {
+    if(!items.length) return;
+    const li = h('li'); li.style.setProperty('--c', color);
+    const b = h('button','br'); b.setAttribute('aria-expanded','true');
+    b.append(document.createTextNode(label), h('i', null, String(items.length)));
+    b.onclick = () => b.setAttribute('aria-expanded', b.getAttribute('aria-expanded') === 'true' ? 'false' : 'true');
+    const ul = h('ul'); items.forEach(x => { const l = h('li'); l.append(leaf ? leaf(x) : h('span','lf', x)); ul.append(l); });
+    li.append(b, ul); top.append(li);
+  };
+  (Array.isArray(r.sections) ? r.sections : []).forEach((s, i) => branch(s.heading || '', arr(s.points), COLORS[i % COLORS.length]));
+  branch('次の一歩', arr(r.actions), '#3fbf74', x => h('span','lf', '□ ' + x));
+  branch('問い', arr(r.questions), '#9b9ea6', x => { const b = h('button','lf qbtn', '？' + x); b.onclick = () => answer(x, isExample); return b; });
+  t.append(top); return t;
+}
+
+function render(r, box, isExample){
+  if(r.kind === 'job') return renderJob(r, box, isExample);
+  box.replaceChildren();
+  box.classList.remove('in'); void box.offsetWidth; box.classList.add('in');
+  if(isExample) box.append(h('span','ex','例：「決めたい」で清書するとこうなります'));
+  box.append(h('p','ttl', (r.title || '無題') + (r.date ? '　' + r.date : '') + '　·　' + (MODE_LABEL[r.mode] || '整理')));
+  const sum = h('p','sum'); sum.append(h('mark', null, r.summary || '')); box.append(sum);
+
+  const views = h('div','views'); views.setAttribute('role','group'); views.setAttribute('aria-label','表示');
+  const vCard = h('button', null, 'カード'), vTree = h('button', null, 'ツリー');
+  views.append(vCard, vTree); box.append(views);
+
+  const grid = h('div','grid');
+  (Array.isArray(r.sections) ? r.sections : []).forEach(s => {
+    const c = h('div','card'); c.append(h('h3', null, s.heading || ''));
+    const ul = h('ul'); arr(s.points).forEach(p => ul.append(h('li', null, p))); c.append(ul); grid.append(c);
+  });
+  const tree = buildTree(r, isExample);
+  box.append(grid, tree);
+
+  const setView = v => { view = v; try{ localStorage.setItem(VIEW, v); }catch(e){} applyView(document); };
+  vCard.onclick = () => setView('card'); vTree.onclick = () => setView('tree');
+
+  const acts = arr(r.actions);
+  if(acts.length){
+    box.append(h('h2', 'h-acts', '次の一歩'));
+    const ul = h('ul','acts');
+    r.done = Array.isArray(r.done) ? r.done : [];
+    acts.forEach((a, i) => {
+      const li = h('li'), lb = h('label'), cb = h('input'); cb.type = 'checkbox'; cb.checked = !!r.done[i];
+      cb.onchange = () => { r.done[i] = cb.checked; if(r.id && entries.some(e => e.id === r.id)) store(KEY, entries); };
+      lb.append(cb, h('span', null, a)); li.append(lb); ul.append(li);
+    });
+    box.append(ul);
+  }
+  const qs = arr(r.questions);
+  if(qs.length){
+    box.append(h('h2', 'h-qs', '自分に聞いてみたいこと'));
+    const ul = h('ul','qs');
+    qs.forEach(q => { const li = h('li'), b = h('button','btn','答える'); b.onclick = () => answer(q, isExample); li.append(h('span', null, q), b); ul.append(li); });
+    box.append(ul);
+  }
+  applyView(box);
+  if(isExample) return;
+  const t = h('div','tools');
+  const cp = h('button','btn','テキストでコピー');
+  cp.onclick = () => navigator.clipboard.writeText(toText(r)).then(() => say('コピーしました。'), () => say('コピーできませんでした。', true));
+  const ed = h('button','btn','元のメモを編集');
+  ed.onclick = () => { txt.value = r.input || ''; saveDraft(); txt.focus(); txt.scrollIntoView({block:'center', behavior:'smooth'}); };
+  t.append(cp, ed);
+  box.append(t);
+}
+
+function toText(r){
+  if(r.kind === 'job') return jobText(r);
+  let s = '■ ' + (r.title || '') + '\n' + (r.summary || '') + '\n';
+  (r.sections || []).forEach(x => { s += '\n【' + (x.heading || '') + '】\n' + arr(x.points).map(p => '・' + p).join('\n') + '\n'; });
+  if(arr(r.actions).length) s += '\n【次の一歩】\n' + arr(r.actions).map(a => '□ ' + a).join('\n') + '\n';
+  if(arr(r.questions).length) s += '\n【問い】\n' + arr(r.questions).map(q => '？' + q).join('\n') + '\n';
+  return s;
+}
+
+// ---- API ----
+let lastAction = null;
+async function ask(payload){
+  const res = await fetch('/api/organize', {
+    method:'POST',
+    headers:{'Content-Type':'application/json', 'x-app-password': load(PW, '')},
+    body: JSON.stringify(Object.assign({profile: profileText()}, payload))
+  });
+  const data = await res.json().catch(() => ({}));
+  if(res.status === 401){ $('#pass').classList.add('show'); $('#pw').focus(); throw new Error('合言葉を入れてください。'); }
+  if(!res.ok || !data.result) throw new Error(data.error || 'うまくいきませんでした。もう一度お試しください。');
+  return data.result;
+}
+async function run(override){
+  lastAction = () => run(override);
+  if(busy) return;
+  const input = (typeof override === 'string' ? override : txt.value).trim();
+  if(!input){ say('まずは何か書いてみてください。一言でも大丈夫です。'); txt.focus(); return; }
+  const mode = document.querySelector('input[name=mode]:checked').value;
+  busy = true; go.disabled = true; go.textContent = '清書中…'; say('考えています…');
+  try{
+    const r = await ask({input, mode});
+    const d = new Date();
+    r.mode = mode; r.input = input; r.id = String(d.getTime());
+    r.date = (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+    entries = [r].concat(entries).slice(0, 300);
+    const ok = store(KEY, entries);
+    exampleShown = null; render(r, result); drawList();
+    say(ok ? '清書して、下の一覧に保存しました。' : '清書しました（保存はできませんでした）。');
+    result.scrollIntoView({behavior:'smooth', block:'start'});
+  }catch(e){
+    say(e.message || 'うまく清書できませんでした。もう一度お試しください。', true);
+  }finally{ busy = false; go.disabled = false; go.textContent = '清書する'; }
+}
+go.onclick = () => run();
+
+$('#pwok').onclick = () => { store(PW, $('#pw').value); $('#pass').classList.remove('show'); say(''); (lastAction || run)(); };
+$('#pw').addEventListener('keydown', e => { if(e.key === 'Enter') $('#pwok').click(); });
+
+function drawList(){
+  const list = $('#list'); list.replaceChildren();
+  if(!entries.length){ list.append(h('p','empty','まだありません。清書すると自動でここに残ります（この端末のブラウザ内に保存）。')); return; }
+  entries.forEach(e => {
+    const wrap = h('div'), row = h('div','ent');
+    const o = h('button','open'); o.setAttribute('aria-expanded', openId === e.id ? 'true' : 'false');
+    o.append(h('b', null, (e.title || '無題') + '　' + (e.date || '')), h('small', null, e.summary || ''));
+    const body = h('div','ent-body'); body.hidden = openId !== e.id;
+    if(!body.hidden) render(e, body);
+    o.onclick = () => { openId = openId === e.id ? null : e.id; drawList(); };
+    const del = h('button','del','削除');
+    del.onclick = () => {
+      if(!del.classList.contains('sure')){ del.classList.add('sure'); del.textContent = '本当に？'; setTimeout(() => { del.classList.remove('sure'); del.textContent = '削除'; }, 3000); return; }
+      entries = entries.filter(x => x.id !== e.id); store(KEY, entries); drawList();
+    };
+    row.append(o, del); wrap.append(row, body); list.append(wrap);
+  });
+}
+
+function saveDraft(){ try{ localStorage.setItem(DRAFT, txt.value); }catch(e){} }
+
+// ---- 初回の考え方診断 ----
+const PROF = 'atama-profile';
+const AXES = [
+  {id:'out', l:'結論から', r:'流れで', lt:'結論を先に、短く言い切ってまとめます', rt:'考えた順番や流れが追えるようにまとめます'},
+  {id:'judge', l:'理屈', r:'気持ち', lt:'理由・根拠・損得をはっきり分けて並べます', rt:'気持ちや大事にしたいことを丁寧に拾います'},
+  {id:'grain', l:'具体', r:'全体像', lt:'次の一歩はすぐできる具体的な行動にします', rt:'まず全体の構図や意味づけを示します'},
+  {id:'pace', l:'まず動く', r:'じっくり', lt:'小さく試せる行動を多めに出します', rt:'考えを深める問いを多めに出します'}
+];
+const QS = [
+  {q:'人に相談するとき、話し始めは？', a:['まず「結論これなんだけど」と言う', 'いきさつから順番に話す'], ax:'out'},
+  {q:'長い文章を読むなら', a:['要約や結論が先に欲しい', '最初から順に読みたい'], ax:'out'},
+  {q:'迷ったとき、最後の決め手になりやすいのは', a:['筋が通っているか、損得', '気持ちがしっくりくるか'], ax:'judge'},
+  {q:'友達の悩みを聞いたら、つい', a:['解決策を一緒に考える', 'まず気持ちに寄り添う'], ax:'judge'},
+  {q:'新しいことを覚えるなら', a:['具体例や手順から入る', '全体の仕組みから入る'], ax:'grain'},
+  {q:'計画を立てるとき気になるのは', a:['明日なにをするか', 'そもそも何のためか'], ax:'grain'},
+  {q:'やることが決まったら', a:['とりあえず手をつける', '準備や見通しを固めてから'], ax:'pace'},
+  {q:'失敗しそうなことに対しては', a:['やってみて直せばいい', '先に起こりうることを考えたい'], ax:'pace'}
+];
+let profile = load(PROF, null);
+let qi = 0, ans = [];
+const quiz = $('#quiz'), main = $('#main');
+
+function scores(list){ const s = {}; AXES.forEach(a => s[a.id] = 0); list.forEach((v, i) => { if(v != null) s[QS[i].ax] += v; }); return s; }
+function side(v, a){ return v < 0 ? a.l : v > 0 ? a.r : null; }
+function typeName(s){
+  const parts = AXES.map(a => side(s[a.id], a)).filter(Boolean);
+  return parts.length ? parts.join('・') + 'タイプ' : 'バランスタイプ';
+}
+function profileText(){
+  if(!profile) return '';
+  return AXES.map(a => { const v = profile.s[a.id]; return v === 0 ? a.l + 'と' + a.r + 'の中間' : (v < 0 ? a.lt : a.rt) + '（' + (v < 0 ? a.l : a.r) + '寄り' + (Math.abs(v) === 2 ? '・強め' : '') + '）'; }).join('\n');
+}
+
+function showQuiz(){ main.hidden = true; quiz.hidden = false; qi = 0; ans = []; drawQ(); window.scrollTo(0, 0); }
+function drawQ(){
+  quiz.replaceChildren();
+  if(qi >= QS.length) return drawResult();
+  const p = h('div','qprog'), bar = h('i'); bar.style.width = (qi / QS.length * 100) + '%'; p.append(bar);
+  quiz.append(p);
+  if(qi === 0){ quiz.append(h('p','qnum','はじめに、あなたの考え方のクセを教えてください（8問・1分）。整理のしかたをあなたに合わせます。')); }
+  quiz.append(h('p','qnum', (qi + 1) + ' / ' + QS.length), h('p','qtext', QS[qi].q));
+  const box = h('div','qopts');
+  const pick = v => { ans[qi] = v; qi++; drawQ(); };
+  const A = h('button','qopt', QS[qi].a[0]), B = h('button','qopt', QS[qi].a[1]), M = h('button','qopt mid','どちらとも言えない');
+  A.onclick = () => pick(-1); B.onclick = () => pick(1); M.onclick = () => pick(0);
+  box.append(A, B, M); quiz.append(box);
+  const nav = h('div','qnav');
+  const back = h('button','link','← 戻る'); back.disabled = qi === 0; back.style.visibility = qi === 0 ? 'hidden' : 'visible';
+  back.onclick = () => { qi--; drawQ(); };
+  const skip = h('button','link','スキップして使う');
+  skip.onclick = () => { if(!profile) profile = {s: scores([]), skipped: true}; store(PROF, profile); finish(); };
+  nav.append(back, skip); quiz.append(nav);
+  A.focus({preventScroll:true});
+}
+function drawResult(){
+  const s = scores(ans);
+  const card = h('div','type');
+  card.append(h('p','qnum','あなたの考え方'));
+  const t = h('h2'); t.append(h('mark', null, typeName(s))); card.append(t);
+  const axes = h('div','axes');
+  AXES.forEach(a => {
+    const row = h('div','axis'), ends = h('div','ends');
+    ends.append(h(s[a.id] < 0 ? 'b' : 'span', null, a.l), h(s[a.id] > 0 ? 'b' : 'span', null, a.r));
+    const m = h('div','meter'), dot = h('i'); dot.style.left = ((s[a.id] + 2) / 4 * 100) + '%'; m.append(dot);
+    row.append(ends, m); axes.append(row);
+  });
+  card.append(axes);
+  quiz.append(card, h('h2', null, 'こう整理します'));
+  const ul = h('ul','adapt');
+  AXES.forEach(a => { const v = s[a.id]; if(v) ul.append(h('li', null, v < 0 ? a.lt : a.rt)); });
+  if(!ul.children.length) ul.append(h('li', null, 'どちらにも偏らず、バランスよくまとめます'));
+  ul.append(h('li', null, '「深掘り」では、あえて逆側の視点からの問いも混ぜます'));
+  quiz.append(ul);
+  const nav = h('div','qnav'); nav.style.alignItems = 'center';
+  const redo = h('button','link','やり直す'); redo.onclick = showQuiz;
+  const ok = h('button','btn go','これで始める'); ok.style.cssText = 'margin-left:auto;flex:0 1 220px';
+  ok.onclick = () => { profile = {s, date: new Date().toISOString().slice(0, 10)}; store(PROF, profile); finish(); };
+  nav.append(redo, ok); quiz.append(nav);
+  window.scrollTo(0, 0);
+}
+function finish(){ quiz.hidden = true; main.hidden = false; drawMe(); window.scrollTo(0, 0); }
+function drawMe(){
+  const me = $('#me'); me.replaceChildren();
+  if(!profile) { me.hidden = true; return; }
+  me.hidden = false;
+  me.append(h('span', null, 'あなたの傾向：'), h('b', null, profile.skipped ? '未診断' : typeName(profile.s)));
+  const b = h('button','link', profile.skipped ? '診断する' : '診断し直す'); b.onclick = showQuiz; me.append(b);
+}
+if(!profile) showQuiz(); else drawMe();
+
+// ---- しごと探し ----
+const CONDS = ['未経験OK','土日休み','夜勤なし','残業少なめ','寮・社宅あり','資格取得支援','車・バイク通勤OK','人と話す仕事','黙々とできる仕事','体を動かす仕事','デスクワーク','給料アップ重視'];
+const JF = 'atama-jobform';
+const jc = $('#j-conds');
+CONDS.forEach(c => { const l = h('label'), i = h('input'); i.type = 'checkbox'; i.value = c; l.append(i, h('span', null, c)); jc.append(l); });
+const jform = $('#jobform'), jgo = $('#jgo');
+function jobVals(){ return {area: $('#j-area').value.trim(), exp: $('#j-exp').value.trim(), memo: $('#j-memo').value.trim(), conds: [...jc.querySelectorAll('input:checked')].map(i => i.value).join('、')}; }
+(() => { const v = load(JF, null); if(!v) return; $('#j-area').value = v.area || ''; $('#j-exp').value = v.exp || ''; $('#j-memo').value = v.memo || ''; const set = (v.conds || '').split('、'); jc.querySelectorAll('input').forEach(i => i.checked = set.includes(i.value)); })();
+jform.addEventListener('input', () => store(JF, jobVals()));
+jform.addEventListener('change', () => store(JF, jobVals()));
+
+const JOB_EXAMPLE = {
+  kind:'job', title:'接客経験を活かす', date:'',
+  summary:'人と話すのが得意で、新人に教えた経験もある。夜勤なし・土日どちらかは休める仕事が軸になりそう。',
+  must:['夜勤なし','未経験OK'], flex:['土日の両方休み','勤務地は電車30分圏内'],
+  strengths:['3年続けた粘り強さ','新人に仕事を教えられる','発注で数字を見る習慣'],
+  jobs:[
+    {name:'店舗スタッフ（店長候補）', why:'コンビニでの経験がそのまま活きる', watch:'シフト制で土日勤務が多め', keywords:'店長候補 小売'},
+    {name:'営業アシスタント', why:'人と話すのが得意で数字にも慣れている', watch:'電話応対やPC作業が中心', keywords:'営業事務 アシスタント'},
+    {name:'物流センター 管理スタッフ', why:'発注・在庫の経験が活きる', watch:'立ち仕事や体力を使う場面も', keywords:'物流 倉庫管理'},
+    {name:'介護職', why:'人の役に立つ実感があり資格支援も多い', watch:'体力面と夜勤の有無を要確認', keywords:'介護職 初任者研修'}
+  ],
+  next:['わかものハローワークに一度行ってみる','気になる職種を2つに絞ってIndeedで見る','履歴書の「経験」欄を下書きする']
+};
+let exampleShown = 'think';
+
+function links(j, area){
+  const kw = (j.keywords || j.name || '').trim();
+  const enc = encodeURIComponent;
+  const wrap = h('div','links');
+  const a1 = h('a', null, 'Indeedで探す'); a1.href = 'https://jp.indeed.com/jobs?q=' + enc(kw + ' 正社員 未経験') + (area ? '&l=' + enc(area.split(/[、,\s]/)[0]) : '');
+  const a2 = h('a', null, 'ハローワークで探す'); a2.href = 'https://www.hellowork.mhlw.go.jp/';
+  const a3 = h('a', null, 'Googleで調べる'); a3.href = 'https://www.google.com/search?q=' + enc(kw + ' 正社員 高卒 未経験 求人 ' + (area || ''));
+  [a1, a2, a3].forEach(a => { a.target = '_blank'; a.rel = 'noopener'; });
+  const cp = h('button', null, 'キーワードをコピー'); cp.type = 'button';
+  cp.onclick = () => navigator.clipboard.writeText(kw).then(() => say('「' + kw + '」をコピーしました。ハローワークの検索欄に貼り付けられます。'), () => {});
+  wrap.append(a1, a2, a3, cp);
+  return wrap;
+}
+
+function renderJob(r, box, isExample){
+  box.replaceChildren();
+  box.classList.remove('in'); void box.offsetWidth; box.classList.add('in');
+  if(isExample) box.append(h('span','ex','例：こんな風に、合いそうな仕事と探し方が出ます'));
+  box.append(h('p','ttl', (r.title || 'しごと探し') + (r.date ? '　' + r.date : '') + '　·　しごと探し'));
+  const sum = h('p','sum'); sum.append(h('mark', null, r.summary || '')); box.append(sum);
+
+  const two = h('div','two');
+  const c1 = h('div','card'); c1.append(h('h3', null, 'あなたの仕事選びの軸'));
+  [['t-must','ゆずれない',arr(r.must)],['t-flex','妥協できそう',arr(r.flex)]].forEach(([cls, lab, xs]) => { if(!xs.length) return; c1.append(h('span','tag ' + cls, lab)); const ul = h('ul'); xs.forEach(x => ul.append(h('li', null, x))); c1.append(ul); });
+  const c2 = h('div','card'); c2.append(h('h3', null, 'バイト経験から言える強み'));
+  const ul2 = h('ul'); arr(r.strengths).forEach(x => ul2.append(h('li', null, x))); c2.append(ul2);
+  two.append(c1, c2); box.append(two);
+
+  box.append(h('h2', null, '合いそうな仕事'));
+  const list = h('div','jobs');
+  const area = (r.area || ($('#j-area') ? $('#j-area').value : '') || '').trim();
+  (Array.isArray(r.jobs) ? r.jobs : []).forEach((j, i) => {
+    const card = h('div','job'), btn = h('button'); btn.type = 'button';
+    btn.setAttribute('aria-expanded', i === 0 ? 'true' : 'false');
+    btn.append(h('b', null, j.name || ''), h('span', null, j.why || ''));
+    const d = h('div','jd'); d.hidden = i !== 0;
+    d.append(h('p', null, '気をつけたい点：' + (j.watch || '')), h('p','kw', '検索キーワード：' + (j.keywords || '')), links(j, area));
+    btn.onclick = () => { const open = btn.getAttribute('aria-expanded') !== 'true'; btn.setAttribute('aria-expanded', open); d.hidden = !open; };
+    card.append(btn, d); list.append(card);
+  });
+  box.append(list);
+
+  const nx = arr(r.next);
+  if(nx.length){
+    box.append(h('h2', null, '今週やること'));
+    const ul = h('ul','acts'); r.done = Array.isArray(r.done) ? r.done : [];
+    nx.forEach((a, i) => { const li = h('li'), lb = h('label'), cb = h('input'); cb.type = 'checkbox'; cb.checked = !!r.done[i]; cb.onchange = () => { r.done[i] = cb.checked; if(r.id && entries.some(e => e.id === r.id)) store(KEY, entries); }; lb.append(cb, h('span', null, a)); li.append(lb); ul.append(li); });
+    box.append(ul);
+  }
+
+  const sp = h('div','support');
+  sp.append(h('h3', null, '一人で探さなくて大丈夫'));
+  sp.append(h('p', null, '「わかものハローワーク」などの窓口では、正社員を目指すおおむね35歳未満の人を、担当者がマンツーマンで無料サポートしてくれます（向いている仕事探し・履歴書・面接練習など）。初回は予約なしでも行けます。'));
+  const a = h('a', null, '厚生労働省のわかものハローワーク案内'); a.href = 'https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/0000181329.html'; a.target = '_blank'; a.rel = 'noopener';
+  sp.append(a); box.append(sp);
+
+  if(isExample) return;
+  const t = h('div','tools');
+  const cp = h('button','btn','テキストでコピー');
+  cp.onclick = () => navigator.clipboard.writeText(jobText(r)).then(() => say('コピーしました。'), () => say('コピーできませんでした。', true));
+  t.append(cp); box.append(t);
+}
+
+function jobText(r){
+  let s = '■ ' + (r.title || 'しごと探し') + '\n' + (r.summary || '') + '\n';
+  if(arr(r.must).length) s += '\n【ゆずれない】\n' + arr(r.must).map(x => '・' + x).join('\n') + '\n';
+  if(arr(r.flex).length) s += '\n【妥協できそう】\n' + arr(r.flex).map(x => '・' + x).join('\n') + '\n';
+  if(arr(r.strengths).length) s += '\n【強み】\n' + arr(r.strengths).map(x => '・' + x).join('\n') + '\n';
+  (r.jobs || []).forEach(j => { s += '\n◆ ' + (j.name || '') + '\n　理由：' + (j.why || '') + '\n　注意：' + (j.watch || '') + '\n　検索：' + (j.keywords || '') + '\n'; });
+  if(arr(r.next).length) s += '\n【今週やること】\n' + arr(r.next).map(x => '□ ' + x).join('\n') + '\n';
+  return s;
+}
+
+async function runJob(over){
+  lastAction = () => runJob(over);
+  if(busy) return;
+  const v = over || jobVals();
+  if(!v.exp && !v.memo && !v.conds && !v.talk){ say('経験・条件・気になっていることのどれかを書いてみてください。'); $('#j-exp').focus(); return; }
+  busy = true; jgo.disabled = true; jgo.textContent = '考え中…'; say('あなたに合いそうな仕事を考えています…');
+  try{
+    const r = await ask({kind:'job', job:v});
+    const d = new Date();
+    r.kind = 'job'; r.area = v.area; r.id = String(d.getTime());
+    r.date = (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+    entries = [r].concat(entries).slice(0, 300);
+    const ok = store(KEY, entries);
+    exampleShown = null; render(r, result); drawList();
+    say(ok ? '候補を出して、下の一覧に保存しました。職種をタップすると探し方が開きます。' : '候補を出しました（保存はできませんでした）。');
+    result.scrollIntoView({behavior:'smooth', block:'start'});
+  }catch(e){ say(e.message || 'うまくいきませんでした。', true); }
+  finally{ busy = false; jgo.disabled = false; jgo.textContent = '合いそうな仕事を出す'; }
+}
+jform.addEventListener('submit', e => { e.preventDefault(); runJob(); });
+$('#toForm').onclick = () => { const f = jform.hidden; jform.hidden = !f; $('#toForm').textContent = f ? 'チャットに戻る' : 'フォームでまとめて入力する'; $('#jobchat').hidden = f; };
+
+function setTab(t){
+  $('#tab-think').setAttribute('aria-selected', t === 'think'); $('#tab-job').setAttribute('aria-selected', t === 'job');
+  $('#pane-think').hidden = t !== 'think'; $('#pane-job').hidden = t !== 'job';
+  say('');
+  if(exampleShown && exampleShown !== t){ exampleShown = t; render(t === 'job' ? JOB_EXAMPLE : EXAMPLE, result, true); }
+  try{ localStorage.setItem('atama-tab', t); }catch(e){}
+}
+$('#tab-think').onclick = () => setTab('think');
+$('#tab-job').onclick = () => setTab('job');
+
+// ---- チャットで聞きながら進める ----
+function makeChat(o){
+  const KEYC = 'atama-chat-' + o.topic;
+  let st = load(KEYC, null) || {messages:[], choices:[], seed:''};
+  let waiting = false;
+  const el = o.el;
+  const log = h('div','log'); log.setAttribute('aria-live','polite');
+  const ch = h('div','choices');
+  const comp = h('div','composer'), ta = h('textarea'), send = h('button','send','送信');
+  ta.rows = 1; ta.placeholder = '自由に書いてもOK'; send.type = 'button';
+  comp.append(ta, send);
+  const bar = h('div','chatbar'), reset = h('button','link','最初から'), fin = h('button','btn','ここまででまとめる');
+  reset.type = fin.type = 'button';
+  bar.append(reset, fin);
+  el.append(log, ch, comp, bar);
+
+  function save(){ store(KEYC, st); }
+  function draw(){
+    log.replaceChildren();
+    st.messages.forEach(m => log.append(h('div','bub ' + m.role, m.text)));
+    if(waiting) log.append(h('div','bub ai typing','…'));
+    ch.replaceChildren();
+    if(!waiting) (st.choices || []).forEach(c => { const b = h('button', null, c); b.type = 'button'; b.onclick = () => answer(c); ch.append(b); });
+    const answered = st.messages.filter(m => m.role === 'me').length;
+    fin.hidden = answered < 2; send.disabled = waiting; ta.disabled = waiting;
+    log.scrollTop = log.scrollHeight;
+  }
+  function transcript(){ return st.messages.map(m => (m.role === 'ai' ? 'Q. ' : 'A. ') + m.text).join('\n'); }
+  async function next(){
+    waiting = true; draw();
+    try{
+      const r = await ask({kind:'chat', topic:o.topic, messages:st.messages, seed:st.seed});
+      st.messages.push({role:'ai', text:String(r.reply || 'ありがとう。')});
+      st.choices = arr(r.choices).slice(0, 4);
+      waiting = false; save(); draw();
+      if(r.done) finish();
+    }catch(e){
+      waiting = false; draw(); say(e.message || 'うまくいきませんでした。', true);
+      lastAction = next;
+    }
+  }
+  function answer(text){
+    text = String(text || '').trim(); if(!text || waiting) return;
+    st.messages.push({role:'me', text}); st.choices = []; ta.value = ''; save(); say(''); next();
+  }
+  function finish(){ if(st.messages.filter(m => m.role === 'me').length) o.onFinish(transcript(), st.seed); }
+  send.onclick = () => answer(ta.value);
+  ta.addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); answer(ta.value); } });
+  fin.onclick = finish;
+  reset.onclick = () => { st = {messages:[], choices:[], seed: o.topic === 'think' ? st.seed : ''}; save(); start(); };
+  function start(){
+    if(o.opening && !st.messages.length){ const op = o.opening(); st.messages.push({role:'ai', text:op.text}); st.choices = op.choices; save(); draw(); return; }
+    draw();
+    if(!st.messages.length || st.messages[st.messages.length - 1].role === 'me') next();
+  }
+  return {
+    begin(seed){ st = {messages:[], choices:[], seed: seed || ''}; save(); start(); },
+    resume(){ draw(); },
+    has(){ return st.messages.length > 0; }
+  };
+}
+
+const jobChat = makeChat({
+  topic:'job', el: $('#jobchat'),
+  opening: () => ({text:'正社員の仕事探し、一緒に整理していこう。いくつか聞かせてね。\nまず、どのあたりで働きたい？', choices:['家から近いところ','電車で30分くらいまで','引っ越してもいい']}),
+  onFinish: talk => runJob({area:'', exp:'', conds:'', memo:'', talk})
+});
+if(jobChat.has()) jobChat.resume(); else jobChat.begin();
+
+const thinkChat = makeChat({
+  topic:'think', el: $('#thinkchat'),
+  onFinish: (talk, seed) => run((seed || '') + '\n\n【質問に答えたこと】\n' + talk)
+});
+if(thinkChat.has()){ $('#thinkchat').hidden = false; thinkChat.resume(); }
+$('#talk').onclick = () => {
+  const memo = txt.value.trim();
+  if(!memo){ say('まずはメモを一言でも書いてから押してください。'); txt.focus(); return; }
+  $('#thinkchat').hidden = false; thinkChat.begin(memo);
+  $('#thinkchat').scrollIntoView({behavior:'smooth', block:'start'});
+};
+
+render(EXAMPLE, result, true);
+try{ if(localStorage.getItem('atama-tab') === 'job') setTab('job'); }catch(e){}
+drawList();
+try{ const d = localStorage.getItem(DRAFT); if(d) txt.value = d; }catch(e){}
+txt.addEventListener('input', saveDraft);
+
+// 音声入力（Safari / Chrome の Web Speech API）
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const mic = $('#mic'), live = $('#live');
+if(SR){
+  mic.style.display = 'inline-flex';
+  let rec = null;
+  mic.onclick = () => {
+    if(rec){ rec.stop(); return; }
+    rec = new SR(); rec.lang = 'ja-JP'; rec.interimResults = true; rec.continuous = true;
+    rec.onresult = ev => {
+      let interim = '';
+      for(let i = ev.resultIndex; i < ev.results.length; i++){
+        const t = ev.results[i][0].transcript;
+        if(ev.results[i].isFinal){ txt.value = (txt.value ? txt.value.replace(/\s*$/, '') + ' ' : '') + t; saveDraft(); }
+        else interim += t;
+      }
+      live.textContent = interim;
+    };
+    rec.onend = () => { rec = null; mic.classList.remove('on'); live.textContent = ''; mic.setAttribute('aria-label','音声で入力'); };
+    rec.onerror = ev => { if(ev.error === 'not-allowed') say('マイクの使用が許可されていません。', true); };
+    try{ rec.start(); mic.classList.add('on'); mic.setAttribute('aria-label','音声入力を止める'); }catch(e){ rec = null; }
+  };
+}
+}
+</script>
+</body>
+</html>
