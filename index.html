@@ -176,6 +176,11 @@ fieldset.fld{border:0;margin:0;padding:0}
 .pcfg summary{cursor:pointer;padding:12px 16px;min-height:44px;font-size:15px;background:var(--card)}
 .chk{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}
 .chk input{width:20px;height:20px;accent-color:var(--ink)}
+.chk.inl{display:block;line-height:2.6}
+.chk.inl input{vertical-align:middle;margin:0 4px 0 0}
+.chk input.mini{width:72px;height:36px;border:1px solid var(--line);border-radius:8px;padding:0 8px;font:16px inherit;background:var(--bg);color:var(--ink)}
+.fld .tm input[type=text]{flex:1}
+.wx{background:var(--card);border-radius:12px;padding:10px 14px;margin-top:12px;font-size:15px;white-space:pre-line}
 .pday{margin-top:22px}
 .pnav{display:flex;gap:8px;align-items:center}
 .pnav .btn{width:44px;padding:0;font-size:20px;flex:none}
@@ -282,7 +287,12 @@ fieldset.fld{border:0;margin:0;padding:0}
           <div class="fld"><label for="c-kmpl">車の燃費（km/L）</label><input type="number" id="c-kmpl" min="1" max="60" step="0.1" inputmode="decimal"></div>
           <div class="fld"><label for="c-gas">ガソリン代（円/L）</label><input type="number" id="c-gas" min="50" max="400" inputmode="numeric"></div>
         </div>
-        <label class="chk"><input type="checkbox" id="c-morning"> 毎朝、その日の予定と移動をLINEに送る</label>
+        <div class="fld"><label for="c-warea">天気の地域 <small>市区町村名。空なら出発地から推測</small></label>
+          <div class="tm"><input type="text" id="c-warea" placeholder="例）川口市"><button class="btn" id="c-wgeo" type="button">現在地を使う</button></div>
+          <p class="hint" id="c-wname"></p></div>
+        <label class="chk"><input type="checkbox" id="c-morning"> 毎朝、その日の予定と移動と天気をLINEに送る</label>
+        <label class="chk inl"><input type="checkbox" id="c-remind"> 最初の予定の出発 <input type="number" id="c-remmin" min="5" max="600" step="5" inputmode="numeric" class="mini" aria-label="何分前"> 分前にもLINEで知らせる</label>
+        <p class="hint" id="c-remind-info"></p>
         <p class="hint" id="c-morning-info"></p>
         <div><button class="btn" id="c-test" type="button" hidden>今日の分を今すぐ試しに送る</button></div>
         <p class="hint" id="c-info"></p>
@@ -846,14 +856,22 @@ function store(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return tr
 let syncTimer = null;
 function save(k, v){ const ok = store(k, v); store(SKEY, Date.now()); if(server && server.store){ clearTimeout(syncTimer); syncTimer = setTimeout(pushSync, 1500); } return ok; }
 async function pushSync(){
-  try{ await api({kind:'sync', data:{updatedAt: load(SKEY, Date.now()), plans, cfg, backs}}); }
+  try{
+    const r = await api({kind:'sync', data:{updatedAt: load(SKEY, Date.now()), plans, cfg, backs}});
+    const el = document.querySelector('#c-remind-info');
+    if(el && server && server.remind){
+      if(r.reminderError) el.textContent = '出発前のお知らせを予約できませんでした：' + r.reminderError;
+      else if(r.reminder){ const a = new Date(r.reminder.at), d = new Date(r.reminder.depart); el.textContent = '次のお知らせ：' + (a.getMonth() + 1) + '/' + a.getDate() + ' ' + hm(a) + '（' + hm(d) + ' 出発の' + dur(cfg.remindMin) + '前）'; }
+      else el.textContent = cfg.remind ? '今日・明日はお知らせする予定がありません（最初の出発まで時間がない場合も送りません）。' : '';
+    }
+  }
   catch(e){ say('サーバーへの保存に失敗：' + e.message, true); }
 }
 function h(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
 
 let plans = load(PKEY, []);
 let backs = load(BKEY, {});
-let cfg = Object.assign({home:'', back:true, buffer:10, kmpl:15, gas:170, morning:true}, load(CKEY, {}));
+let cfg = Object.assign({home:'', back:true, buffer:10, kmpl:15, gas:170, morning:true, remind:true, remindMin:90, warea:'', wlat:null, wlon:null, wname:''}, load(CKEY, {}));
 let server = null, editing = null, busy = false, retry = null;
 
 const pad = n => String(n).padStart(2, '0');
@@ -992,7 +1010,16 @@ function evEl(p){
   return li;
 }
 
-let summary = null;
+let summary = null, wcache = {};
+function weatherKey(date){ return date + '|' + (cfg.wlat != null ? cfg.wlat + ',' + cfg.wlon : (cfg.warea || cfg.home)); }
+function wantWeather(date){
+  const k = weatherKey(date), days = (at(date, '12:00') - at(ymd(new Date()), '12:00')) / 864e5;
+  if(wcache[k] !== undefined || !server || days < 0 || days > 15 || (cfg.wlat == null && !cfg.warea && !cfg.home)) return;
+  wcache[k] = null;
+  api({kind:'weather', date, cfg:{wlat:cfg.wlat, wlon:cfg.wlon, wname:cfg.wname, warea:cfg.warea, home:cfg.home}})
+    .then(r => { wcache[k] = r.lines || []; if($('#pview').value === date) draw(); })
+    .catch(() => { wcache[k] = []; });
+}
 function draw(){
   const date = $('#pview').value || ymd(new Date());
   const d = buildDay(date), out = $('#pplan'), tools = $('#ptools');
@@ -1005,6 +1032,9 @@ function draw(){
   const ul = h('ul', 'tl'), lines = [];
   let total = 0, mins = 0, unknown = false, pending = 0;
   lines.push('📅 ' + dayLabel(date) + ' の予定');
+  wantWeather(date);
+  const wl = wcache[weatherKey(date)];
+  if(wl && wl.length){ lines.push(...wl); out.append(h('div', 'wx', wl.join('\n'))); }
   d.legs.forEach((x, i) => {
     if(x.leg){
       const saved = getRoute(x.leg, date), r = legEl(x.leg, saved);
@@ -1103,15 +1133,34 @@ $('#pform').addEventListener('submit', e => {
 
 let bound = false;
 function bindCfg(){
+  $('#c-warea').value = cfg.warea || ''; $('#c-wname').textContent = cfg.wlat != null ? '→ ' + (cfg.wname || '指定の場所') + ' の天気を使います' : '';
+  $('#c-remind').checked = cfg.remind !== false; $('#c-remmin').value = cfg.remindMin || 90;
   $('#c-home').value = cfg.home; $('#c-back').checked = cfg.back; $('#c-morning').checked = cfg.morning !== false; $('#c-buf').value = cfg.buffer; $('#c-kmpl').value = cfg.kmpl; $('#c-gas').value = cfg.gas;
   if(bound) return; bound = true;
   const upd = () => {
-    cfg = {morning:$('#c-morning').checked, home:$('#c-home').value.trim(), back:$('#c-back').checked, buffer:Math.max(0, +$('#c-buf').value || 0), kmpl:Math.max(1, +$('#c-kmpl').value || 15), gas:Math.max(1, +$('#c-gas').value || 170)};
+    cfg = Object.assign(cfg, {remind:$('#c-remind').checked, remindMin:Math.min(600, Math.max(5, +$('#c-remmin').value || 90)), morning:$('#c-morning').checked, home:$('#c-home').value.trim(), back:$('#c-back').checked, buffer:Math.max(0, +$('#c-buf').value || 0), kmpl:Math.max(1, +$('#c-kmpl').value || 15), gas:Math.max(1, +$('#c-gas').value || 170)});
     save(CKEY, cfg); draw();
   };
   ['#c-home', '#c-buf', '#c-kmpl', '#c-gas'].forEach(s => $(s).addEventListener('change', () => { upd(); calcDay($('#pview').value); }));
   $('#c-back').addEventListener('change', () => { upd(); calcDay($('#pview').value); });
   $('#c-morning').addEventListener('change', upd);
+  $('#c-remind').addEventListener('change', upd);
+  $('#c-remmin').addEventListener('change', upd);
+  const setLoc = (g, area) => { Object.assign(cfg, {warea:area, wlat:g ? g.lat : null, wlon:g ? g.lon : null, wname:g ? g.name : ''}); save(CKEY, cfg); wcache = {}; $('#c-wname').textContent = g ? '→ ' + g.name + ' の天気を使います' : ''; draw(); };
+  $('#c-warea').addEventListener('change', async () => {
+    const v = $('#c-warea').value.trim();
+    if(!v){ setLoc(null, ''); return; }
+    try{ const {geo} = await api({kind:'geo', name:v}); setLoc(geo, v); }
+    catch(e){ $('#c-wname').textContent = e.message; }
+  });
+  $('#c-wgeo').onclick = () => {
+    if(!navigator.geolocation){ $('#c-wname').textContent = 'この端末では現在地が使えません。'; return; }
+    $('#c-wname').textContent = '現在地を調べています…';
+    navigator.geolocation.getCurrentPosition(
+      pos => { $('#c-warea').value = ''; setLoc({lat:+pos.coords.latitude.toFixed(3), lon:+pos.coords.longitude.toFixed(3), name:'現在地（設定した場所）'}, ''); },
+      () => { $('#c-wname').textContent = '現在地を取得できませんでした（位置情報の許可を確認してください）。'; },
+      {timeout:10000});
+  };
   $('#c-test').onclick = async () => {
     const b = $('#c-test'); b.disabled = true; retry = () => b.click();
     try{
@@ -1144,6 +1193,7 @@ async function loadServer(){
     $('#c-morning-info').textContent = ready ? '毎朝6時台に、その日の予定と移動をLINEに送ります。' :
       '毎朝の送信に必要な設定が足りません：' + [!server.store && '保存先（Upstash Redis）', !server.cron && 'CRON_SECRET', !server.line && 'LINE_CHANNEL_ACCESS_TOKEN / LINE_USER_ID'].filter(Boolean).join('、') + '（READMEの手順を参照）';
     $('#c-test').hidden = !(server.store && server.line);
+    if(!(server.remind && server.store && server.line)) $('#c-remind-info').textContent = '出発前のお知らせに必要な設定が足りません：' + [!server.store && '保存先（Upstash Redis）', !server.remind && 'QSTASH_TOKEN と CRON_SECRET', !server.line && 'LINE_CHANNEL_ACCESS_TOKEN / LINE_USER_ID'].filter(Boolean).join('、');
     $('#c-info').textContent = '経路の計算：' + (server.maps ? 'Google マップ（運賃・高速代つき）' : server.ai ? 'AIによる目安（GOOGLE_MAPS_API_KEY を入れると正確になります）' : '未設定') +
       '　／　LINE自動送信：' + (server.line ? '使えます' : '未設定（「LINEで送る」は設定なしで使えます）');
     draw();
