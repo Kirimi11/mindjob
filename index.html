@@ -167,49 +167,6 @@ fieldset.fld{border:0;margin:0;padding:0}
 .lf{display:inline-block;padding:3px 0}
 .br[aria-expanded=false]+ul{display:none}
 .qbtn{background:none;border:0;padding:3px 0;text-align:left;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;min-height:32px}
-.fld input[type=date],.fld input[type=time],.fld input[type=number],.pnav input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:16px inherit;background:var(--bg);color:var(--ink)}
-.tm{display:flex;gap:6px;align-items:center}
-.tm span{color:var(--mute)}
-.pbtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.pbtns .go{flex:1}
-.pcfg{margin-top:12px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.pcfg summary{cursor:pointer;padding:12px 16px;min-height:44px;font-size:15px;background:var(--card)}
-.chk{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}
-.chk input{width:20px;height:20px;accent-color:var(--ink)}
-.chk.inl{display:block;line-height:2.6}
-.chk.inl input{vertical-align:middle;margin:0 4px 0 0}
-.chk input.mini{width:72px;height:36px;border:1px solid var(--line);border-radius:8px;padding:0 8px;font:16px inherit;background:var(--bg);color:var(--ink)}
-.fld .tm input[type=text]{flex:1}
-.wx{background:var(--card);border-radius:12px;padding:10px 14px;margin-top:12px;font-size:15px;white-space:pre-line}
-.pday{margin-top:22px}
-.pnav{display:flex;gap:8px;align-items:center}
-.pnav .btn{width:44px;padding:0;font-size:20px;flex:none}
-.tl{list-style:none;margin:12px 0 0;padding:0;position:relative}
-.tl::before{content:"";position:absolute;left:27px;top:8px;bottom:8px;border-left:2px dashed var(--line)}
-.tl>li{position:relative;padding-left:62px;margin:0 0 10px}
-.tl .t{position:absolute;left:0;top:10px;width:54px;text-align:right;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;background:var(--bg);padding-right:4px}
-.ev{background:var(--card);border-radius:12px;padding:10px 14px;box-shadow:inset 4px 0 0 var(--hl)}
-.ev b{display:block;font-size:16px}
-.ev .pl{font-size:14px;color:var(--mute)}
-.ev .mm{font-size:13px;margin-top:2px}
-.ev .act{display:flex;gap:4px;margin-top:4px}
-.ev .act button{background:none;border:0;color:var(--mute);font-size:13px;min-height:36px;padding:0 6px;text-decoration:underline;text-underline-offset:3px}
-.ev .act .sure{color:#c4002a;font-weight:700}
-.home{font-size:14px;color:var(--mute);padding:10px 0}
-.leg{border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:14px}
-.leg .top{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline}
-.leg .top b{font-size:15px}
-.leg .cost{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums}
-.leg ol{margin:6px 0 0;padding-left:1.2em;color:var(--mute)}
-.leg .warn{color:#c4002a;font-weight:700;margin-top:4px}
-.leg .src{font-size:12px;color:var(--mute)}
-.leg a{color:var(--ink)}
-.leg.pend{color:var(--mute);border-style:dashed}
-.tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:14px}
-.tot div{background:var(--card);border-radius:12px;padding:10px 14px}
-.tot small{display:block;color:var(--mute);font-size:12px}
-.tot b{font-size:22px;font-variant-numeric:tabular-nums}
-#ptools .line{background:#06c755;color:#fff;border-color:transparent;font-weight:700}
 @media (prefers-reduced-motion:no-preference){#result.in{animation:rise .45s ease-out}@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}
 @media(max-width:600px){.go{flex:1 0 100%;margin-left:0}}
 </style>
@@ -223,7 +180,6 @@ fieldset.fld{border:0;margin:0;padding:0}
   <div class="tabs" role="tablist">
     <button role="tab" id="tab-think" aria-selected="true">考えを整理</button>
     <button role="tab" id="tab-job" aria-selected="false">しごと探し</button>
-    <button role="tab" id="tab-plan" aria-selected="false">予定と移動</button>
   </div>
   <div id="pane-think">
 
@@ -257,55 +213,6 @@ fieldset.fld{border:0;margin:0;padding:0}
       <button class="btn go" id="jgo" type="submit">合いそうな仕事を出す</button>
       <p class="hint">求人そのものではなく、合いそうな職種と探し方を出します。求人は各サイトで確認してください。</p>
     </form>
-  </div>
-  <div id="pane-plan" hidden>
-    <form class="paper jobform" id="pform" autocomplete="off">
-      <div class="two">
-        <div class="fld"><label for="p-date">日付</label><input type="date" id="p-date" required></div>
-        <div class="fld"><label>時間 <small>終わりは空でもOK</small></label><div class="tm"><input type="time" id="p-start" required aria-label="開始"><span>〜</span><input type="time" id="p-end" aria-label="終了"></div></div>
-      </div>
-      <div class="fld"><label for="p-title">予定</label><input type="text" id="p-title" placeholder="例）歯医者、打ち合わせ、友だちとランチ" required></div>
-      <div class="fld"><label for="p-place">場所 <small>住所・駅名・お店の名前</small></label><input type="text" id="p-place" placeholder="例）新宿駅、渋谷区道玄坂1-2-3、〇〇歯科 池袋" required></div>
-      <fieldset class="fld"><legend>そこまでの移動</legend>
-        <div class="chips" id="p-mode">
-          <label><input type="radio" name="pmode" value="transit" checked><span>🚃 電車・バス</span></label>
-          <label><input type="radio" name="pmode" value="drive"><span>🚗 車</span></label>
-          <label><input type="radio" name="pmode" value="walk"><span>🚶 徒歩</span></label>
-          <label><input type="radio" name="pmode" value="bicycle"><span>🚲 自転車</span></label>
-        </div>
-      </fieldset>
-      <div class="fld"><label for="p-memo">メモ <small>任意</small></label><input type="text" id="p-memo" placeholder="例）保険証を持っていく"></div>
-      <div class="pbtns"><button class="btn go" id="padd" type="submit">予定を追加</button><button class="link" id="pcancel" type="button" hidden>編集をやめる</button></div>
-    </form>
-    <details class="pcfg" id="pcfg">
-      <summary>出発地と計算の設定</summary>
-      <div class="jobform">
-        <div class="fld"><label for="c-home">いつもの出発地（自宅など）</label><input type="text" id="c-home" placeholder="例）川口駅、さいたま市浦和区〇〇1-2-3"></div>
-        <label class="chk"><input type="checkbox" id="c-back"> 最後の予定のあと、出発地に帰る移動も計算する</label>
-        <div class="two">
-          <div class="fld"><label for="c-buf">着いておきたい余裕（分）</label><input type="number" id="c-buf" min="0" max="120" inputmode="numeric"></div>
-          <div class="fld"><label for="c-kmpl">車の燃費（km/L）</label><input type="number" id="c-kmpl" min="1" max="60" step="0.1" inputmode="decimal"></div>
-          <div class="fld"><label for="c-gas">ガソリン代（円/L）</label><input type="number" id="c-gas" min="50" max="400" inputmode="numeric"></div>
-        </div>
-        <div class="fld"><label for="c-warea">天気の地域 <small>市区町村名。空なら出発地から推測</small></label>
-          <div class="tm"><input type="text" id="c-warea" placeholder="例）川口市"><button class="btn" id="c-wgeo" type="button">現在地を使う</button></div>
-          <p class="hint" id="c-wname"></p></div>
-        <label class="chk"><input type="checkbox" id="c-morning"> 毎朝、その日の予定と移動と天気をLINEに送る</label>
-        <label class="chk inl"><input type="checkbox" id="c-remind"> 最初の予定の出発 <input type="number" id="c-remmin" min="5" max="600" step="5" inputmode="numeric" class="mini" aria-label="何分前"> 分前にもLINEで知らせる</label>
-        <p class="hint" id="c-remind-info"></p>
-        <p class="hint" id="c-morning-info"></p>
-        <div><button class="btn" id="c-test" type="button" hidden>今日の分を今すぐ試しに送る</button></div>
-        <p class="hint" id="c-info"></p>
-      </div>
-    </details>
-    <div class="pday">
-      <div class="pnav"><button class="btn" id="pprev" type="button" aria-label="前の日">‹</button><input type="date" id="pview" aria-label="表示する日"><button class="btn" id="pnext" type="button" aria-label="次の日">›</button></div>
-      <p class="status" id="pstatus" aria-live="polite"></p>
-      <div id="pplan"></div>
-      <div class="tools" id="ptools"></div>
-      <h2>これからの予定</h2>
-      <div id="pupcoming"></div>
-    </div>
   </div>
   <div class="pass" id="pass">
     <input id="pw" type="password" placeholder="合言葉" autocomplete="current-password">
@@ -482,7 +389,7 @@ async function run(override){
 }
 go.onclick = () => run();
 
-$('#pwok').onclick = () => { store(PW, $('#pw').value); $('#pass').classList.remove('show'); say(''); if(!$('#pane-plan').hidden){ if(window.planRetry) window.planRetry(); return; } (lastAction || run)(); };
+$('#pwok').onclick = () => { store(PW, $('#pw').value); $('#pass').classList.remove('show'); say(''); (lastAction || run)(); };
 $('#pw').addEventListener('keydown', e => { if(e.key === 'Enter') $('#pwok').click(); });
 
 function drawList(){
@@ -718,17 +625,14 @@ jform.addEventListener('submit', e => { e.preventDefault(); runJob(); });
 $('#toForm').onclick = () => { const f = jform.hidden; jform.hidden = !f; $('#toForm').textContent = f ? 'チャットに戻る' : 'フォームでまとめて入力する'; $('#jobchat').hidden = f; };
 
 function setTab(t){
-  ['think','job','plan'].forEach(k => { $('#tab-' + k).setAttribute('aria-selected', t === k); $('#pane-' + k).hidden = t !== k; });
-  result.hidden = $('#book').hidden = t === 'plan';
-  $('.lead').textContent = t === 'plan' ? '予定と場所を入れると、移動の時間・出発時刻・費用を計算してLINEに送れます。' : '思いついたまま書き殴ってください。AIが要点・テーマ・次の一歩に清書します。';
+  $('#tab-think').setAttribute('aria-selected', t === 'think'); $('#tab-job').setAttribute('aria-selected', t === 'job');
+  $('#pane-think').hidden = t !== 'think'; $('#pane-job').hidden = t !== 'job';
   say('');
-  if(t === 'plan' && window.planShow) window.planShow();
-  if(t !== 'plan' && exampleShown && exampleShown !== t){ exampleShown = t; render(t === 'job' ? JOB_EXAMPLE : EXAMPLE, result, true); }
+  if(exampleShown && exampleShown !== t){ exampleShown = t; render(t === 'job' ? JOB_EXAMPLE : EXAMPLE, result, true); }
   try{ localStorage.setItem('atama-tab', t); }catch(e){}
 }
 $('#tab-think').onclick = () => setTab('think');
 $('#tab-job').onclick = () => setTab('job');
-$('#tab-plan').onclick = () => setTab('plan');
 
 // ---- チャットで聞きながら進める ----
 function makeChat(o){
@@ -812,7 +716,7 @@ $('#talk').onclick = () => {
 };
 
 render(EXAMPLE, result, true);
-try{ const t0 = localStorage.getItem('atama-tab'); if(t0 === 'job' || t0 === 'plan') setTab(t0); }catch(e){}
+try{ if(localStorage.getItem('atama-tab') === 'job') setTab('job'); }catch(e){}
 drawList();
 try{ const d = localStorage.getItem(DRAFT); if(d) txt.value = d; }catch(e){}
 txt.addEventListener('input', saveDraft);
@@ -840,377 +744,6 @@ if(SR){
     try{ rec.start(); mic.classList.add('on'); mic.setAttribute('aria-label','音声入力を止める'); }catch(e){ rec = null; }
   };
 }
-}
-</script>
-<script>
-// ---- 予定と移動：予定を記録し、移動の時間・費用を計算して LINE に送る ----
-{
-const $ = s => document.querySelector(s);
-const PKEY = 'atama-plans', CKEY = 'atama-plan-cfg', BKEY = 'atama-plan-back', SKEY = 'atama-plan-updated', PW = 'atama-pw';
-const ICON = {transit:'🚃', drive:'🚗', walk:'🚶', bicycle:'🚲'};
-const MODE_JA = {transit:'電車・バス', drive:'車', walk:'徒歩', bicycle:'自転車'};
-const WD = ['日','月','火','水','木','金','土'];
-
-function load(k, d){ try{ const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } }
-function store(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } }
-let syncTimer = null;
-function save(k, v){ const ok = store(k, v); store(SKEY, Date.now()); if(server && server.store){ clearTimeout(syncTimer); syncTimer = setTimeout(pushSync, 1500); } return ok; }
-async function pushSync(){
-  try{
-    const r = await api({kind:'sync', data:{updatedAt: load(SKEY, Date.now()), plans, cfg, backs}});
-    const el = document.querySelector('#c-remind-info');
-    if(el && server && server.remind){
-      if(r.reminderError) el.textContent = '出発前のお知らせを予約できませんでした：' + r.reminderError;
-      else if(r.reminder){ const a = new Date(r.reminder.at), d = new Date(r.reminder.depart); el.textContent = '次のお知らせ：' + (a.getMonth() + 1) + '/' + a.getDate() + ' ' + hm(a) + '（' + hm(d) + ' 出発の' + dur(cfg.remindMin) + '前）'; }
-      else el.textContent = cfg.remind ? '今日・明日はお知らせする予定がありません（最初の出発まで時間がない場合も送りません）。' : '';
-    }
-  }
-  catch(e){ say('サーバーへの保存に失敗：' + e.message, true); }
-}
-function h(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
-
-let plans = load(PKEY, []);
-let backs = load(BKEY, {});
-let cfg = Object.assign({home:'', back:true, buffer:10, kmpl:15, gas:170, morning:true, remind:true, remindMin:90, warea:'', wlat:null, wlon:null, wname:''}, load(CKEY, {}));
-let server = null, editing = null, busy = false, retry = null;
-
-const pad = n => String(n).padStart(2, '0');
-const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-const hm = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
-const at = (date, time) => new Date(date + 'T' + time);
-const dayLabel = s => { const d = at(s, '00:00'); return (d.getMonth() + 1) + '/' + d.getDate() + '(' + WD[d.getDay()] + ')'; };
-const dur = m => m >= 60 ? Math.floor(m / 60) + '時間' + (m % 60 ? m % 60 + '分' : '') : m + '分';
-const money = n => '¥' + Math.round(n).toLocaleString('ja-JP');
-const say = (m, err) => { const s = $('#pstatus'); s.textContent = m || ''; s.classList.toggle('err', !!err); };
-
-async function api(payload){
-  const res = await fetch('/api/plan', {method:'POST', headers:{'Content-Type':'application/json', 'x-app-password': load(PW, '')}, body: JSON.stringify(payload)});
-  const data = await res.json().catch(() => ({}));
-  if(res.status === 401){ $('#pass').classList.add('show'); $('#pw').focus(); throw new Error('合言葉を入れてください。'); }
-  if(!res.ok) throw new Error(data.error || 'うまくいきませんでした。');
-  return data;
-}
-
-// ---- 費用 ----
-function legCost(leg){
-  if(!leg || !leg.route) return {yen:0, unknown:false, label:''};
-  const r = leg.route;
-  if(leg.mode === 'transit') return r.fare == null ? {yen:0, unknown:true, label:'運賃不明'} : {yen:r.fare, unknown:false, label:money(r.fare)};
-  if(leg.mode === 'drive'){
-    const fuel = Math.round(r.distanceM / 1000 / (cfg.kmpl || 15) * (cfg.gas || 170) / 10) * 10;
-    const toll = r.toll || 0;
-    return {yen:fuel + toll, unknown:r.toll == null, label:money(fuel + toll) + (toll ? '（高速' + money(toll) + '＋ガソリン' + money(fuel) + '）' : '（ガソリン代）')};
-  }
-  return {yen:0, unknown:false, label:'¥0'};
-}
-
-// ---- 1日の流れを組み立てる（必要な区間だけ計算し直す）----
-function dayPlans(date){ return plans.filter(p => p.date === date).sort((a, b) => a.start.localeCompare(b.start)); }
-
-function buildDay(date){
-  const list = dayPlans(date), legs = [];
-  let prevPlace = cfg.home.trim(), prevEnd = null;
-  list.forEach(p => {
-    let leg = null;
-    if(prevPlace && prevPlace !== p.place){
-      const arriveBy = new Date(at(p.date, p.start).getTime() - (cfg.buffer || 0) * 60000);
-      const key = [prevPlace, p.place, p.mode, arriveBy.toISOString()].join('|');
-      leg = {key, from:prevPlace, to:p.place, mode:p.mode, arriveBy, prevEnd, owner:p};
-    }
-    legs.push({plan:p, leg});
-    prevPlace = p.place;
-    prevEnd = p.end ? at(p.date, p.end) : at(p.date, p.start);
-  });
-  let back = null;
-  if(cfg.back && cfg.home.trim() && list.length && prevPlace !== cfg.home.trim()){
-    const last = list[list.length - 1];
-    back = {key:[prevPlace, cfg.home.trim(), last.mode, prevEnd.toISOString()].join('|'), from:prevPlace, to:cfg.home.trim(), mode:last.mode, departAt:prevEnd, back:true};
-  }
-  return {list, legs, back};
-}
-
-function getRoute(leg, date){
-  if(leg.back) return backs[date] && backs[date].key === leg.key ? backs[date] : null;
-  return leg.owner.leg && leg.owner.leg.key === leg.key ? leg.owner.leg : null;
-}
-
-function times(leg, saved){
-  const r = saved.route;
-  if(r.depart && r.arrive) return {dep:new Date(r.depart), arr:new Date(r.arrive)};
-  if(leg.back) return {dep:leg.departAt, arr:new Date(leg.departAt.getTime() + r.durationMin * 60000)};
-  return {dep:new Date(leg.arriveBy.getTime() - r.durationMin * 60000), arr:leg.arriveBy};
-}
-
-async function calcDay(date){
-  if(busy) return;
-  const d = buildDay(date);
-  const todo = d.legs.filter(x => x.leg && !getRoute(x.leg, date)).map(x => x.leg);
-  if(d.back && !getRoute(d.back, date)) todo.push(d.back);
-  if(!todo.length){ draw(); return; }
-  busy = true; retry = () => calcDay(date);
-  let done = 0, fail = null;
-  for(const leg of todo){
-    say('移動を計算しています… ' + (done + 1) + '/' + todo.length);
-    try{
-      const q = {kind:'route', from:leg.from, to:leg.to, mode:leg.mode};
-      if(leg.back) q.departAt = leg.departAt.toISOString(); else q.arriveBy = leg.arriveBy.toISOString();
-      const {route} = await api(q);
-      const saved = {key:leg.key, mode:leg.mode, route, at:Date.now()};
-      if(leg.back){ backs[date] = saved; save(BKEY, backs); }
-      else { leg.owner.leg = saved; save(PKEY, plans); }
-      done++;
-    }catch(e){ fail = e; if(/合言葉|設定してください|API|Google Maps/.test(e.message)) break; }
-  }
-  busy = false;
-  draw();
-  if(fail) say(fail.message, true);
-  else { retry = null; say(''); }
-}
-
-// ---- 表示 ----
-function legEl(leg, saved){
-  const li = h('li');
-  if(!saved){ li.append(h('div', 'leg pend', ICON[leg.mode] + ' ' + leg.from + ' → ' + leg.to + '（未計算）')); return {li}; }
-  const r = saved.route, t = times(leg, saved), c = legCost(saved);
-  const box = h('div', 'leg');
-  const top = h('div', 'top');
-  top.append(h('b', null, ICON[leg.mode] + ' ' + hm(t.dep) + ' 出発 → ' + hm(t.arr) + ' 着'), h('span', null, dur(r.durationMin) + (r.distanceM ? '・' + (r.distanceM / 1000).toFixed(1) + 'km' : '')), h('span', 'cost', c.label));
-  box.append(top);
-  if(r.steps && r.steps.length){
-    const ol = h('ol');
-    r.steps.forEach(s => ol.append(h('li', null, s.text + (s.min ? '（' + s.min + '分）' : ''))));
-    box.append(ol);
-  }
-  if(!leg.back && leg.prevEnd && t.dep < leg.prevEnd) box.append(h('div', 'warn', '⚠ 前の予定が終わる ' + hm(leg.prevEnd) + ' より前に出る必要があります'));
-  const src = h('div', 'src');
-  src.append(r.source === 'ai' ? 'AIによる目安です（Google Maps のキーを入れると正確になります）　' : '');
-  const a = h('a', null, 'Google マップで見る');
-  a.href = 'https://www.google.com/maps/dir/?api=1&origin=' + encodeURIComponent(leg.from) + '&destination=' + encodeURIComponent(leg.to) + '&travelmode=' + ({transit:'transit', drive:'driving', walk:'walking', bicycle:'bicycling'})[leg.mode];
-  a.target = '_blank'; a.rel = 'noopener';
-  src.append(a);
-  box.append(src);
-  li.append(box);
-  return {li, t, c, min:r.durationMin};
-}
-
-function evEl(p){
-  const li = h('li');
-  li.append(h('span', 't', p.start));
-  const box = h('div', 'ev');
-  box.append(h('b', null, p.title), h('div', 'pl', '📍 ' + p.place + (p.end ? '　〜' + p.end : '')));
-  if(p.memo) box.append(h('div', 'mm', '📝 ' + p.memo));
-  const act = h('div', 'act'), ed = h('button', null, '編集'), del = h('button', null, '削除');
-  ed.type = del.type = 'button';
-  ed.onclick = () => startEdit(p);
-  del.onclick = () => {
-    if(!del.classList.contains('sure')){ del.classList.add('sure'); del.textContent = 'もう一度押すと削除'; setTimeout(() => { del.classList.remove('sure'); del.textContent = '削除'; }, 3000); return; }
-    plans = plans.filter(x => x !== p); save(PKEY, plans); draw(); calcDay(p.date);
-  };
-  act.append(ed, del); box.append(act); li.append(box);
-  return li;
-}
-
-let summary = null, wcache = {};
-function weatherKey(date){ return date + '|' + (cfg.wlat != null ? cfg.wlat + ',' + cfg.wlon : (cfg.warea || cfg.home)); }
-function wantWeather(date){
-  const k = weatherKey(date), days = (at(date, '12:00') - at(ymd(new Date()), '12:00')) / 864e5;
-  if(wcache[k] !== undefined || !server || days < 0 || days > 15 || (cfg.wlat == null && !cfg.warea && !cfg.home)) return;
-  wcache[k] = null;
-  api({kind:'weather', date, cfg:{wlat:cfg.wlat, wlon:cfg.wlon, wname:cfg.wname, warea:cfg.warea, home:cfg.home}})
-    .then(r => { wcache[k] = r.lines || []; if($('#pview').value === date) draw(); })
-    .catch(() => { wcache[k] = []; });
-}
-function draw(){
-  const date = $('#pview').value || ymd(new Date());
-  const d = buildDay(date), out = $('#pplan'), tools = $('#ptools');
-  out.replaceChildren(); tools.replaceChildren();
-  summary = null;
-  if(!d.list.length){
-    out.append(h('p', 'empty', dayLabel(date) + 'の予定はまだありません。上のフォームから追加してください。'));
-    drawUpcoming(); return;
-  }
-  const ul = h('ul', 'tl'), lines = [];
-  let total = 0, mins = 0, unknown = false, pending = 0;
-  lines.push('📅 ' + dayLabel(date) + ' の予定');
-  wantWeather(date);
-  const wl = wcache[weatherKey(date)];
-  if(wl && wl.length){ lines.push(...wl); out.append(h('div', 'wx', wl.join('\n'))); }
-  d.legs.forEach((x, i) => {
-    if(x.leg){
-      const saved = getRoute(x.leg, date), r = legEl(x.leg, saved);
-      if(i === 0){ const hli = h('li'); hli.append(h('span', 't', r.t ? hm(r.t.dep) : ''), h('div', 'home', '🏠 ' + x.leg.from + ' を出発')); ul.append(hli); if(r.t) lines.push('🏠 ' + hm(r.t.dep) + ' ' + x.leg.from + ' を出発'); }
-      ul.append(r.li);
-      if(r.t){
-        total += r.c.yen; mins += r.min; unknown = unknown || r.c.unknown;
-        lines.push(ICON[x.leg.mode] + ' ' + hm(r.t.dep) + '→' + hm(r.t.arr) + '（' + dur(r.min) + '）' + r.c.label);
-        (saved.route.steps || []).filter(s => s.mode === 'TRANSIT' || saved.route.steps.length <= 3).forEach(s => lines.push('　' + s.text));
-      } else pending++;
-    }
-    ul.append(evEl(x.plan));
-    lines.push('📍 ' + x.plan.start + (x.plan.end ? '–' + x.plan.end : '') + ' ' + x.plan.title + '（' + x.plan.place + '）' + (x.plan.memo ? '\n　📝 ' + x.plan.memo : ''));
-  });
-  if(d.back){
-    const saved = getRoute(d.back, date), r = legEl(d.back, saved);
-    ul.append(r.li);
-    if(r.t){
-      total += r.c.yen; mins += r.min; unknown = unknown || r.c.unknown;
-      const hli = h('li'); hli.append(h('span', 't', hm(r.t.arr)), h('div', 'home', '🏠 ' + d.back.to + ' に到着')); ul.append(hli);
-      lines.push(ICON[d.back.mode] + ' ' + hm(r.t.dep) + '→' + hm(r.t.arr) + '（' + dur(r.min) + '）' + r.c.label, '🏠 ' + hm(r.t.arr) + ' 帰着');
-    } else pending++;
-  }
-  out.append(ul);
-  const tot = h('div', 'tot');
-  [['移動時間の合計', dur(mins)], ['移動費用の合計', money(total) + (unknown ? '＋α' : '')], ['予定', d.list.length + '件']].forEach(([k, v]) => { const c = h('div'); c.append(h('small', null, k), h('b', null, v)); tot.append(c); });
-  out.append(tot);
-  if(!cfg.home.trim()) out.append(h('p', 'hint', '「出発地と計算の設定」で自宅などを入れると、最初の予定までの移動も計算します。'));
-  lines.push('──', '移動 合計 ' + dur(mins) + '／費用 合計 ' + money(total) + (unknown ? '＋α（運賃不明あり）' : ''));
-  summary = lines.join('\n');
-
-  const btn = (label, cls, fn) => { const b = h('button', 'btn' + (cls ? ' ' + cls : ''), label); b.type = 'button'; b.onclick = fn; tools.append(b); return b; };
-  if(pending) btn('移動を計算する', 'go', () => calcDay(date));
-  btn('LINEで送る', 'line', () => { location.href = 'https://line.me/R/share?text=' + encodeURIComponent(summary); });
-  if(server && server.line){
-    const b = btn('自分のLINEに自動送信', null, async () => {
-      b.disabled = true; retry = () => b.click();
-      try{ await api({kind:'line', text:summary}); say('LINEに送りました。'); retry = null; }
-      catch(e){ say(e.message, true); }
-      finally{ b.disabled = false; }
-    });
-  }
-  btn('コピー', null, async () => { try{ await navigator.clipboard.writeText(summary); say('コピーしました。'); }catch(e){ say('コピーできませんでした。', true); } });
-  btn('計算し直す', null, () => { d.legs.forEach(x => { if(x.leg) x.plan.leg = null; }); delete backs[date]; save(PKEY, plans); save(BKEY, backs); calcDay(date); });
-  drawUpcoming();
-}
-
-function drawUpcoming(){
-  const box = $('#pupcoming'), today = ymd(new Date()), cur = $('#pview').value;
-  const days = {};
-  plans.filter(p => p.date >= today).forEach(p => { (days[p.date] = days[p.date] || []).push(p); });
-  const keys = Object.keys(days).sort().slice(0, 30);
-  box.replaceChildren();
-  if(!keys.length){ box.append(h('p', 'empty', 'これからの予定はありません。')); return; }
-  keys.forEach(k => {
-    const row = h('div', 'ent'), b = h('button', 'open');
-    b.type = 'button';
-    b.append(h('b', null, dayLabel(k) + (k === cur ? '（表示中）' : '')), h('small', null, days[k].sort((a, c) => a.start.localeCompare(c.start)).map(p => p.start + ' ' + p.title).join('　')));
-    b.onclick = () => { $('#pview').value = k; draw(); calcDay(k); window.scrollTo({top:$('.pday').offsetTop - 10, behavior:'smooth'}); };
-    row.append(b); box.append(row);
-  });
-}
-
-// ---- 入力 ----
-function modeVal(){ return (document.querySelector('input[name=pmode]:checked') || {}).value || 'transit'; }
-function startEdit(p){
-  editing = p;
-  $('#p-date').value = p.date; $('#p-start').value = p.start; $('#p-end').value = p.end || '';
-  $('#p-title').value = p.title; $('#p-place').value = p.place; $('#p-memo').value = p.memo || '';
-  const r = document.querySelector('input[name=pmode][value=' + p.mode + ']'); if(r) r.checked = true;
-  $('#padd').textContent = '変更を保存'; $('#pcancel').hidden = false;
-  $('#pform').scrollIntoView({behavior:'smooth', block:'start'}); $('#p-title').focus();
-}
-function resetForm(){
-  editing = null; const keepDate = $('#p-date').value;
-  $('#pform').reset(); $('#p-date').value = keepDate;
-  $('#padd').textContent = '予定を追加'; $('#pcancel').hidden = true;
-}
-$('#pcancel').onclick = resetForm;
-$('#pform').addEventListener('submit', e => {
-  e.preventDefault();
-  const v = {date:$('#p-date').value, start:$('#p-start').value, end:$('#p-end').value, title:$('#p-title').value.trim(), place:$('#p-place').value.trim(), memo:$('#p-memo').value.trim(), mode:modeVal()};
-  if(!v.date || !v.start || !v.title || !v.place){ say('日付・開始時刻・予定・場所を入れてください。', true); return; }
-  if(v.end && v.end <= v.start){ say('終わりの時刻は始まりより後にしてください。', true); return; }
-  const oldDate = editing && editing.date;
-  if(editing) Object.assign(editing, v);
-  else plans.push(Object.assign({id:String(Date.now()), leg:null}, v));
-  plans = plans.filter(p => p.date >= ymd(new Date(Date.now() - 90 * 864e5))).slice(-500);
-  save(PKEY, plans);
-  resetForm();
-  $('#pview').value = v.date;
-  draw();
-  if(oldDate && oldDate !== v.date) calcDay(oldDate).then(() => { $('#pview').value = v.date; calcDay(v.date); });
-  else calcDay(v.date);
-});
-
-let bound = false;
-function bindCfg(){
-  $('#c-warea').value = cfg.warea || ''; $('#c-wname').textContent = cfg.wlat != null ? '→ ' + (cfg.wname || '指定の場所') + ' の天気を使います' : '';
-  $('#c-remind').checked = cfg.remind !== false; $('#c-remmin').value = cfg.remindMin || 90;
-  $('#c-home').value = cfg.home; $('#c-back').checked = cfg.back; $('#c-morning').checked = cfg.morning !== false; $('#c-buf').value = cfg.buffer; $('#c-kmpl').value = cfg.kmpl; $('#c-gas').value = cfg.gas;
-  if(bound) return; bound = true;
-  const upd = () => {
-    cfg = Object.assign(cfg, {remind:$('#c-remind').checked, remindMin:Math.min(600, Math.max(5, +$('#c-remmin').value || 90)), morning:$('#c-morning').checked, home:$('#c-home').value.trim(), back:$('#c-back').checked, buffer:Math.max(0, +$('#c-buf').value || 0), kmpl:Math.max(1, +$('#c-kmpl').value || 15), gas:Math.max(1, +$('#c-gas').value || 170)});
-    save(CKEY, cfg); draw();
-  };
-  ['#c-home', '#c-buf', '#c-kmpl', '#c-gas'].forEach(s => $(s).addEventListener('change', () => { upd(); calcDay($('#pview').value); }));
-  $('#c-back').addEventListener('change', () => { upd(); calcDay($('#pview').value); });
-  $('#c-morning').addEventListener('change', upd);
-  $('#c-remind').addEventListener('change', upd);
-  $('#c-remmin').addEventListener('change', upd);
-  const setLoc = (g, area) => { Object.assign(cfg, {warea:area, wlat:g ? g.lat : null, wlon:g ? g.lon : null, wname:g ? g.name : ''}); save(CKEY, cfg); wcache = {}; $('#c-wname').textContent = g ? '→ ' + g.name + ' の天気を使います' : ''; draw(); };
-  $('#c-warea').addEventListener('change', async () => {
-    const v = $('#c-warea').value.trim();
-    if(!v){ setLoc(null, ''); return; }
-    try{ const {geo} = await api({kind:'geo', name:v}); setLoc(geo, v); }
-    catch(e){ $('#c-wname').textContent = e.message; }
-  });
-  $('#c-wgeo').onclick = () => {
-    if(!navigator.geolocation){ $('#c-wname').textContent = 'この端末では現在地が使えません。'; return; }
-    $('#c-wname').textContent = '現在地を調べています…';
-    navigator.geolocation.getCurrentPosition(
-      pos => { $('#c-warea').value = ''; setLoc({lat:+pos.coords.latitude.toFixed(3), lon:+pos.coords.longitude.toFixed(3), name:'現在地（設定した場所）'}, ''); },
-      () => { $('#c-wname').textContent = '現在地を取得できませんでした（位置情報の許可を確認してください）。'; },
-      {timeout:10000});
-  };
-  $('#c-test').onclick = async () => {
-    const b = $('#c-test'); b.disabled = true; retry = () => b.click();
-    try{
-      if(server && server.store){ clearTimeout(syncTimer); await pushSync(); }
-      const r = await api({kind:'morning'});
-      say(r.sent ? '今日の予定をLINEに送りました。毎朝この形で届きます。' : '送りませんでした：' + (r.reason || ''), !r.sent); retry = null;
-    }catch(e){ say(e.message, true); }
-    finally{ b.disabled = false; }
-  };
-  if(!cfg.home) $('#pcfg').open = true;
-}
-
-function shift(n){ const d = at($('#pview').value || ymd(new Date()), '12:00'); d.setDate(d.getDate() + n); $('#pview').value = ymd(d); draw(); calcDay($('#pview').value); }
-$('#pprev').onclick = () => shift(-1);
-$('#pnext').onclick = () => shift(1);
-$('#pview').addEventListener('change', () => { draw(); calcDay($('#pview').value); });
-
-async function loadServer(){
-  try{
-    server = await api({kind:'config'});
-    if(server.store){
-      // サーバーの方が新しければ（別の端末で変えたなど）取り込み、そうでなければこちらを送る
-      const {data} = await api({kind:'load'});
-      if(data && (data.updatedAt || 0) > load(SKEY, 0)){
-        plans = data.plans || []; backs = data.backs || {}; cfg = Object.assign(cfg, data.cfg || {});
-        store(PKEY, plans); store(BKEY, backs); store(CKEY, cfg); store(SKEY, data.updatedAt); bindCfg();
-      } else if(plans.length || cfg.home) pushSync();
-    }
-    const ready = server.store && server.cron && server.line;
-    $('#c-morning-info').textContent = ready ? '毎朝6時台に、その日の予定と移動をLINEに送ります。' :
-      '毎朝の送信に必要な設定が足りません：' + [!server.store && '保存先（Upstash Redis）', !server.cron && 'CRON_SECRET', !server.line && 'LINE_CHANNEL_ACCESS_TOKEN / LINE_USER_ID'].filter(Boolean).join('、') + '（READMEの手順を参照）';
-    $('#c-test').hidden = !(server.store && server.line);
-    if(!(server.remind && server.store && server.line)) $('#c-remind-info').textContent = '出発前のお知らせに必要な設定が足りません：' + [!server.store && '保存先（Upstash Redis）', !server.remind && 'QSTASH_TOKEN と CRON_SECRET', !server.line && 'LINE_CHANNEL_ACCESS_TOKEN / LINE_USER_ID'].filter(Boolean).join('、');
-    $('#c-info').textContent = '経路の計算：' + (server.maps ? 'Google マップ（運賃・高速代つき）' : server.ai ? 'AIによる目安（GOOGLE_MAPS_API_KEY を入れると正確になります）' : '未設定') +
-      '　／　LINE自動送信：' + (server.line ? '使えます' : '未設定（「LINEで送る」は設定なしで使えます）');
-    draw();
-  }catch(e){ $('#c-info').textContent = ''; }
-}
-
-let started = false;
-window.planShow = () => { if(!started){ started = true; loadServer(); } calcDay($('#pview').value); };
-window.planRetry = () => { if(retry) retry(); else calcDay($('#pview').value); };
-
-const today = ymd(new Date());
-$('#p-date').value = today;
-const next = plans.filter(p => p.date >= today).map(p => p.date).sort()[0];
-$('#pview').value = next || today;
-bindCfg();
-draw();
-if(!$('#pane-plan').hidden) window.planShow();
 }
 </script>
 </body>
