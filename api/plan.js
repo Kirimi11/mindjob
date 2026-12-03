@@ -5,6 +5,8 @@
 //   LINE_CHANNEL_ACCESS_TOKEN … LINE Messaging API のチャネルアクセストークン（自動送信を使うとき）
 //   LINE_USER_ID              … 送り先（自分）のユーザーID。LINE Developers のチャネル基本設定「あなたのユーザーID」
 //   APP_PASSWORD              … 合言葉（organize.js と共通）
+//   KV_REST_API_URL / KV_REST_API_TOKEN … 予定の保存先（Vercel Marketplace の Upstash Redis を追加すると自動で入る。UPSTASH_REDIS_REST_URL / _TOKEN でも可）
+//   CRON_SECRET               … 毎朝の自動送信（Vercel Cron）を本物か確かめる合言葉。好きな長い文字列
 
 const MODES = { transit: 'TRANSIT', drive: 'DRIVE', walk: 'WALK', bicycle: 'BICYCLE' };
 const MODE_JA = { transit: '電車・バス', drive: '車', walk: '徒歩', bicycle: '自転車' };
@@ -81,7 +83,7 @@ async function googleRoute(key, q) {
       else steps.push({ mode: s.travelMode, min, m: s.distanceMeters || 0 });
     }
   });
-  steps.forEach(s => { if (s.mode !== 'TRANSIT') { s.text = (STEP_JA[s.mode] || '移動') + (s.m ? ' 約' + (s.m >= 1000 ? (s.m / 1000).toFixed(1) + 'km' : s.m + 'm') : ''); delete s.m; } });
+  steps.forEach(s => { if (!s.text) { s.text = (STEP_JA[s.mode] || '移動') + (s.m ? ' 約' + (s.m >= 1000 ? (s.m / 1000).toFixed(1) + 'km' : s.m + 'm') : ''); delete s.m; } });
 
   // 電車・バスは時刻表どおりの出発・到着時刻を出す（乗る前後の徒歩を足す）
   let departIso = null, arriveIso = null;
@@ -142,6 +144,104 @@ async function geminiRoute(key, q) {
   throw Object.assign(new Error('目安を計算できませんでした。'), { status: 502 });
 }
 
+// ---- 予定の保存（Upstash Redis の REST API）----
+const KV_URL = () => process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+const KV_TOKEN = () => process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+const KV_KEY = 'atama:plans';
+async function kv(cmd) {
+  if (!KV_URL() || !KV_TOKEN()) throw Object.assign(new Error('予定の保存先（Upstash Redis）が未設定です。'), { status: 400 });
+  const r = await fetch(KV_URL(), { method: 'POST', headers: { Authorization: 'Bearer ' + KV_TOKEN(), 'Content-Type': 'application/json' }, body: JSON.stringify(cmd) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || d.error) throw Object.assign(new Error('保存先：' + clip(d.error || ('HTTP ' + r.status), 120)), { status: 502 });
+  return d.result;
+}
+async function loadData() { const v = await kv(['GET', KV_KEY]); return v ? JSON.parse(v) : null; }
+
+// ---- 毎朝の要約（画面の「LINEで送る」と同じ形）----
+const ICON = { transit: '🚃', drive: '🚗', walk: '🚶', bicycle: '🚲' };
+const WD = ['日', '月', '火', '水', '木', '金', '土'];
+const JST = 9 * 3600000;
+const atJ = (date, time) => new Date(date + 'T' + time + ':00+09:00');
+const hmJ = d => new Date(d.getTime() + JST).toISOString().slice(11, 16);
+const todayJ = () => new Date(Date.now() + JST).toISOString().slice(0, 10);
+const dayLabel = s => { const d = atJ(s, '12:00'); const j = new Date(d.getTime() + JST); return (j.getUTCMonth() + 1) + '/' + j.getUTCDate() + '(' + WD[j.getUTCDay()] + ')'; };
+const dur = m => m >= 60 ? Math.floor(m / 60) + '時間' + (m % 60 ? m % 60 + '分' : '') : m + '分';
+const money = n => '¥' + Math.round(n).toLocaleString('ja-JP');
+
+async function routeFor(q) {
+  const mapsKey = process.env.GOOGLE_MAPS_API_KEY, aiKey = process.env.GEMINI_API_KEY;
+  if (mapsKey) {
+    try { return await googleRoute(mapsKey, q); } catch (e) { if (e.status !== 404 || !aiKey) throw e; }
+  }
+  if (!aiKey) throw new Error('経路計算のキーが未設定');
+  return geminiRoute(aiKey, q);
+}
+
+function legCost(mode, r, cfg) {
+  if (mode === 'transit') return r.fare == null ? { yen: 0, unknown: true, label: '運賃不明' } : { yen: r.fare, unknown: false, label: money(r.fare) };
+  if (mode === 'drive') {
+    const fuel = Math.round(r.distanceM / 1000 / (cfg.kmpl || 15) * (cfg.gas || 170) / 10) * 10, toll = r.toll || 0;
+    return { yen: fuel + toll, unknown: r.toll == null, label: money(fuel + toll) + (toll ? '（高速' + money(toll) + '＋ガソリン' + money(fuel) + '）' : '（ガソリン代）') };
+  }
+  return { yen: 0, unknown: false, label: '¥0' };
+}
+
+async function daySummary(data, date) {
+  const cfg = Object.assign({ home: '', back: true, buffer: 10, kmpl: 15, gas: 170 }, data.cfg || {});
+  const home = String(cfg.home || '').trim();
+  const list = (data.plans || []).filter(p => p.date === date).sort((a, b) => a.start.localeCompare(b.start));
+  if (!list.length) return null;
+  const lines = ['☀️ おはようございます。' + dayLabel(date) + ' の予定です'];
+  let total = 0, mins = 0, unknown = false, prevPlace = home, prevEnd = null, first = true;
+  const leg = async (q, key, saved) => {
+    try {
+      const r = saved && saved.key === key && saved.route ? saved.route : await routeFor(q);
+      const c = legCost(q.mode, r, cfg);
+      let dep, arr;
+      if (r.depart && r.arrive) { dep = new Date(r.depart); arr = new Date(r.arrive); }
+      else if (q.departAt) { dep = new Date(q.departAt); arr = new Date(dep.getTime() + r.durationMin * 60000); }
+      else { arr = new Date(q.arriveBy); dep = new Date(arr.getTime() - r.durationMin * 60000); }
+      total += c.yen; mins += r.durationMin; unknown = unknown || c.unknown;
+      const steps = (r.steps || []).filter(s => s.mode === 'TRANSIT' || r.steps.length <= 3).map(s => '　' + s.text);
+      return { dep, arr, text: [ICON[q.mode] + ' ' + hmJ(dep) + '→' + hmJ(arr) + '（' + dur(r.durationMin) + '）' + c.label].concat(steps) };
+    } catch (e) { return { text: [ICON[q.mode] + ' ' + q.from + ' → ' + q.to + '（経路を計算できませんでした）'] }; }
+  };
+  for (const p of list) {
+    if (prevPlace && prevPlace !== p.place) {
+      const arriveBy = new Date(atJ(p.date, p.start).getTime() - (cfg.buffer || 0) * 60000);
+      const key = [prevPlace, p.place, p.mode, arriveBy.toISOString()].join('|');
+      const l = await leg({ from: prevPlace, to: p.place, mode: p.mode, arriveBy: arriveBy.toISOString() }, key, p.leg);
+      if (first && l.dep) lines.push('🏠 ' + hmJ(l.dep) + ' ' + prevPlace + ' を出発');
+      if (l.dep && prevEnd && l.dep < prevEnd) l.text.push('　⚠ 前の予定が終わる前に出る必要があります');
+      lines.push(...l.text);
+    }
+    first = false;
+    lines.push('📍 ' + p.start + (p.end ? '–' + p.end : '') + ' ' + p.title + '（' + p.place + '）' + (p.memo ? '\n　📝 ' + p.memo : ''));
+    prevPlace = p.place;
+    prevEnd = atJ(p.date, p.end || p.start);
+  }
+  if (cfg.back && home && prevPlace !== home) {
+    const last = list[list.length - 1];
+    const key = [prevPlace, home, last.mode, prevEnd.toISOString()].join('|');
+    const l = await leg({ from: prevPlace, to: home, mode: last.mode, departAt: prevEnd.toISOString() }, key, (data.backs || {})[date]);
+    lines.push(...l.text);
+    if (l.arr) lines.push('🏠 ' + hmJ(l.arr) + ' 帰着');
+  }
+  lines.push('──', '移動 合計 ' + dur(mins) + '／費用 合計 ' + money(total) + (unknown ? '＋α（運賃不明あり）' : ''));
+  return lines.join('\n');
+}
+
+async function morning() {
+  const data = await loadData();
+  if (!data) return { sent: false, reason: '保存された予定がありません' };
+  if (data.cfg && data.cfg.morning === false) return { sent: false, reason: '毎朝の送信はオフです' };
+  const date = todayJ();
+  const text = await daySummary(data, date);
+  if (!text) return { sent: false, reason: '今日の予定はありません' };
+  await pushLine(text);
+  return { sent: true, date };
+}
+
 async function pushLine(text) {
   const token = process.env.LINE_CHANNEL_ACCESS_TOKEN, to = process.env.LINE_USER_ID;
   if (!token || !to) throw Object.assign(new Error('LINE の自動送信は未設定です（LINE_CHANNEL_ACCESS_TOKEN と LINE_USER_ID）。'), { status: 400 });
@@ -157,6 +257,13 @@ async function pushLine(text) {
 }
 
 export default async function handler(req, res) {
+  // Vercel Cron（毎朝）：CRON_SECRET を Authorization に付けて GET で呼ばれる
+  if (req.method === 'GET' && req.query && req.query.cron) {
+    const secret = process.env.CRON_SECRET;
+    if (!secret || req.headers.authorization !== 'Bearer ' + secret) return res.status(401).json({ error: 'unauthorized' });
+    try { return res.status(200).json(await morning()); }
+    catch (e) { return res.status(500).json({ error: e.message }); }
+  }
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   const pass = process.env.APP_PASSWORD;
   if (pass && req.headers['x-app-password'] !== pass) return res.status(401).json({ error: '合言葉が違います' });
@@ -167,8 +274,25 @@ export default async function handler(req, res) {
       return res.status(200).json({
         maps: !!process.env.GOOGLE_MAPS_API_KEY,
         ai: !!process.env.GEMINI_API_KEY,
-        line: !!(process.env.LINE_CHANNEL_ACCESS_TOKEN && process.env.LINE_USER_ID)
+        line: !!(process.env.LINE_CHANNEL_ACCESS_TOKEN && process.env.LINE_USER_ID),
+        store: !!(KV_URL() && KV_TOKEN()),
+        cron: !!process.env.CRON_SECRET
       });
+    }
+    if (body.kind === 'load') {
+      const data = await loadData();
+      return res.status(200).json({ data: data || null });
+    }
+    if (body.kind === 'sync') {
+      const d = body.data || {};
+      const data = { updatedAt: Number(d.updatedAt) || Date.now(), plans: Array.isArray(d.plans) ? d.plans.slice(-500) : [], cfg: d.cfg || {}, backs: d.backs || {} };
+      const json = JSON.stringify(data);
+      if (json.length > 900000) return res.status(413).json({ error: '予定が多すぎて保存できません' });
+      await kv(['SET', KV_KEY, json]);
+      return res.status(200).json({ ok: true });
+    }
+    if (body.kind === 'morning') {
+      return res.status(200).json(await morning());
     }
     if (body.kind === 'line') {
       const text = String(body.text || '').trim();

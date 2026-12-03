@@ -282,6 +282,9 @@ fieldset.fld{border:0;margin:0;padding:0}
           <div class="fld"><label for="c-kmpl">車の燃費（km/L）</label><input type="number" id="c-kmpl" min="1" max="60" step="0.1" inputmode="decimal"></div>
           <div class="fld"><label for="c-gas">ガソリン代（円/L）</label><input type="number" id="c-gas" min="50" max="400" inputmode="numeric"></div>
         </div>
+        <label class="chk"><input type="checkbox" id="c-morning"> 毎朝、その日の予定と移動をLINEに送る</label>
+        <p class="hint" id="c-morning-info"></p>
+        <div><button class="btn" id="c-test" type="button" hidden>今日の分を今すぐ試しに送る</button></div>
         <p class="hint" id="c-info"></p>
       </div>
     </details>
@@ -833,18 +836,24 @@ if(SR){
 // ---- 予定と移動：予定を記録し、移動の時間・費用を計算して LINE に送る ----
 {
 const $ = s => document.querySelector(s);
-const PKEY = 'atama-plans', CKEY = 'atama-plan-cfg', BKEY = 'atama-plan-back', PW = 'atama-pw';
+const PKEY = 'atama-plans', CKEY = 'atama-plan-cfg', BKEY = 'atama-plan-back', SKEY = 'atama-plan-updated', PW = 'atama-pw';
 const ICON = {transit:'🚃', drive:'🚗', walk:'🚶', bicycle:'🚲'};
 const MODE_JA = {transit:'電車・バス', drive:'車', walk:'徒歩', bicycle:'自転車'};
 const WD = ['日','月','火','水','木','金','土'];
 
 function load(k, d){ try{ const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } }
 function store(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } }
+let syncTimer = null;
+function save(k, v){ const ok = store(k, v); store(SKEY, Date.now()); if(server && server.store){ clearTimeout(syncTimer); syncTimer = setTimeout(pushSync, 1500); } return ok; }
+async function pushSync(){
+  try{ await api({kind:'sync', data:{updatedAt: load(SKEY, Date.now()), plans, cfg, backs}}); }
+  catch(e){ say('サーバーへの保存に失敗：' + e.message, true); }
+}
 function h(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
 
 let plans = load(PKEY, []);
 let backs = load(BKEY, {});
-let cfg = Object.assign({home:'', back:true, buffer:10, kmpl:15, gas:170}, load(CKEY, {}));
+let cfg = Object.assign({home:'', back:true, buffer:10, kmpl:15, gas:170, morning:true}, load(CKEY, {}));
 let server = null, editing = null, busy = false, retry = null;
 
 const pad = n => String(n).padStart(2, '0');
@@ -929,8 +938,8 @@ async function calcDay(date){
       if(leg.back) q.departAt = leg.departAt.toISOString(); else q.arriveBy = leg.arriveBy.toISOString();
       const {route} = await api(q);
       const saved = {key:leg.key, mode:leg.mode, route, at:Date.now()};
-      if(leg.back){ backs[date] = saved; store(BKEY, backs); }
-      else { leg.owner.leg = saved; store(PKEY, plans); }
+      if(leg.back){ backs[date] = saved; save(BKEY, backs); }
+      else { leg.owner.leg = saved; save(PKEY, plans); }
       done++;
     }catch(e){ fail = e; if(/合言葉|設定してください|API|Google Maps/.test(e.message)) break; }
   }
@@ -977,7 +986,7 @@ function evEl(p){
   ed.onclick = () => startEdit(p);
   del.onclick = () => {
     if(!del.classList.contains('sure')){ del.classList.add('sure'); del.textContent = 'もう一度押すと削除'; setTimeout(() => { del.classList.remove('sure'); del.textContent = '削除'; }, 3000); return; }
-    plans = plans.filter(x => x !== p); store(PKEY, plans); draw(); calcDay(p.date);
+    plans = plans.filter(x => x !== p); save(PKEY, plans); draw(); calcDay(p.date);
   };
   act.append(ed, del); box.append(act); li.append(box);
   return li;
@@ -1039,7 +1048,7 @@ function draw(){
     });
   }
   btn('コピー', null, async () => { try{ await navigator.clipboard.writeText(summary); say('コピーしました。'); }catch(e){ say('コピーできませんでした。', true); } });
-  btn('計算し直す', null, () => { d.legs.forEach(x => { if(x.leg) x.plan.leg = null; }); delete backs[date]; store(PKEY, plans); store(BKEY, backs); calcDay(date); });
+  btn('計算し直す', null, () => { d.legs.forEach(x => { if(x.leg) x.plan.leg = null; }); delete backs[date]; save(PKEY, plans); save(BKEY, backs); calcDay(date); });
   drawUpcoming();
 }
 
@@ -1084,7 +1093,7 @@ $('#pform').addEventListener('submit', e => {
   if(editing) Object.assign(editing, v);
   else plans.push(Object.assign({id:String(Date.now()), leg:null}, v));
   plans = plans.filter(p => p.date >= ymd(new Date(Date.now() - 90 * 864e5))).slice(-500);
-  store(PKEY, plans);
+  save(PKEY, plans);
   resetForm();
   $('#pview').value = v.date;
   draw();
@@ -1092,14 +1101,26 @@ $('#pform').addEventListener('submit', e => {
   else calcDay(v.date);
 });
 
+let bound = false;
 function bindCfg(){
-  $('#c-home').value = cfg.home; $('#c-back').checked = cfg.back; $('#c-buf').value = cfg.buffer; $('#c-kmpl').value = cfg.kmpl; $('#c-gas').value = cfg.gas;
+  $('#c-home').value = cfg.home; $('#c-back').checked = cfg.back; $('#c-morning').checked = cfg.morning !== false; $('#c-buf').value = cfg.buffer; $('#c-kmpl').value = cfg.kmpl; $('#c-gas').value = cfg.gas;
+  if(bound) return; bound = true;
   const upd = () => {
-    cfg = {home:$('#c-home').value.trim(), back:$('#c-back').checked, buffer:Math.max(0, +$('#c-buf').value || 0), kmpl:Math.max(1, +$('#c-kmpl').value || 15), gas:Math.max(1, +$('#c-gas').value || 170)};
-    store(CKEY, cfg); draw();
+    cfg = {morning:$('#c-morning').checked, home:$('#c-home').value.trim(), back:$('#c-back').checked, buffer:Math.max(0, +$('#c-buf').value || 0), kmpl:Math.max(1, +$('#c-kmpl').value || 15), gas:Math.max(1, +$('#c-gas').value || 170)};
+    save(CKEY, cfg); draw();
   };
   ['#c-home', '#c-buf', '#c-kmpl', '#c-gas'].forEach(s => $(s).addEventListener('change', () => { upd(); calcDay($('#pview').value); }));
   $('#c-back').addEventListener('change', () => { upd(); calcDay($('#pview').value); });
+  $('#c-morning').addEventListener('change', upd);
+  $('#c-test').onclick = async () => {
+    const b = $('#c-test'); b.disabled = true; retry = () => b.click();
+    try{
+      if(server && server.store){ clearTimeout(syncTimer); await pushSync(); }
+      const r = await api({kind:'morning'});
+      say(r.sent ? '今日の予定をLINEに送りました。毎朝この形で届きます。' : '送りませんでした：' + (r.reason || ''), !r.sent); retry = null;
+    }catch(e){ say(e.message, true); }
+    finally{ b.disabled = false; }
+  };
   if(!cfg.home) $('#pcfg').open = true;
 }
 
@@ -1111,6 +1132,18 @@ $('#pview').addEventListener('change', () => { draw(); calcDay($('#pview').value
 async function loadServer(){
   try{
     server = await api({kind:'config'});
+    if(server.store){
+      // サーバーの方が新しければ（別の端末で変えたなど）取り込み、そうでなければこちらを送る
+      const {data} = await api({kind:'load'});
+      if(data && (data.updatedAt || 0) > load(SKEY, 0)){
+        plans = data.plans || []; backs = data.backs || {}; cfg = Object.assign(cfg, data.cfg || {});
+        store(PKEY, plans); store(BKEY, backs); store(CKEY, cfg); store(SKEY, data.updatedAt); bindCfg();
+      } else if(plans.length || cfg.home) pushSync();
+    }
+    const ready = server.store && server.cron && server.line;
+    $('#c-morning-info').textContent = ready ? '毎朝6時台に、その日の予定と移動をLINEに送ります。' :
+      '毎朝の送信に必要な設定が足りません：' + [!server.store && '保存先（Upstash Redis）', !server.cron && 'CRON_SECRET', !server.line && 'LINE_CHANNEL_ACCESS_TOKEN / LINE_USER_ID'].filter(Boolean).join('、') + '（READMEの手順を参照）';
+    $('#c-test').hidden = !(server.store && server.line);
     $('#c-info').textContent = '経路の計算：' + (server.maps ? 'Google マップ（運賃・高速代つき）' : server.ai ? 'AIによる目安（GOOGLE_MAPS_API_KEY を入れると正確になります）' : '未設定') +
       '　／　LINE自動送信：' + (server.line ? '使えます' : '未設定（「LINEで送る」は設定なしで使えます）');
     draw();
